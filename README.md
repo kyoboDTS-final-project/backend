@@ -38,8 +38,9 @@
 | 언어 | Java 21 |
 | 프레임워크 | Spring Boot 4.2.0 |
 | 빌드 | Gradle Groovy |
-| 설정 | `application.properties` |
-| 패키지 | `com.kyobo.backend` |
+| 설정 | `application.properties`, 로컬 DB는 `application-local.properties` |
+| 모듈 | `api` (업무, 8080), `auth` (인증, 9000) |
+| 패키지 | `com.kyobo.backend.api`, `com.kyobo.backend.auth` |
 
 ## 4. 시작하기
 
@@ -54,8 +55,13 @@
 git clone https://github.com/kyoboDTS-final-project/backend.git
 cd backend
 cp .githooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
-./gradlew bootRun
+cp api/src/main/resources/application-local.properties.example api/src/main/resources/application-local.properties
+cp auth/src/main/resources/application-local.properties.example auth/src/main/resources/application-local.properties
+./gradlew :api:bootRun --args='--spring.profiles.active=local'
+./gradlew :auth:bootRun --args='--spring.profiles.active=local'
 ```
+
+`application-local.properties`에 Supabase JDBC URL·username·password를 채운 뒤 실행합니다. 이 파일은 Git에 올리지 않습니다.
 
 `main`으로의 직접 push는 이 훅이 거부합니다. `.git/hooks`는 클론에 포함되지 않으므로, 저장소를 받은 뒤 위 복사 명령을 한 번 실행합니다.
 
@@ -72,9 +78,8 @@ cp .githooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
 ├── .githooks/pre-push                         main push 거부 훅
 ├── .github/ISSUE_TEMPLATE/task.md             작업 이슈 템플릿
 ├── .github/PULL_REQUEST_TEMPLATE.md           PR 템플릿
-├── src/main/java/com/kyobo/backend             애플리케이션 코드
-├── src/main/resources/application.properties  설정
-└── src/test/java/com/kyobo/backend             테스트
+├── api/                                       업무 API (포트 8080)
+└── auth/                                      인증 서버 (포트 9000)
 ```
 
 ## 5. 협업 규칙
