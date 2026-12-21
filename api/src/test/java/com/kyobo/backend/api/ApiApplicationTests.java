@@ -1,4 +1,4 @@
-package com.kyobo.backend;
+package com.kyobo.backend.api;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 		+ "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
 		+ "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration,"
 		+ "org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration")
-class BackendApplicationTests {
+class ApiApplicationTests {
 
 	@Test
 	void contextLoads() {
