@@ -38,9 +38,9 @@
 | 언어 | Java 21 |
 | 프레임워크 | Spring Boot 4.2.0 |
 | 빌드 | Gradle Groovy |
-| 설정 | `application.properties`, 로컬 DB는 `application-local.properties` |
-| 모듈 | `api` (업무, 8080), `auth` (인증, 9000) |
-| 패키지 | `com.kyobo.backend.api`, `com.kyobo.backend.auth` |
+| 설정 | `application.properties`, 로컬 DB·SMTP는 `application-local.properties` |
+| 모듈 | `api` (업무, 8080), `auth` (인증, 9000), `common` (공용, SMTP 포함) |
+| 패키지 | `com.kyobo.backend.api`, `com.kyobo.backend.auth`, `com.kyobo.backend.common` |
 
 ## 4. 시작하기
 
@@ -61,7 +61,9 @@ cp auth/src/main/resources/application-local.properties.example auth/src/main/re
 ./gradlew :auth:bootRun --args='--spring.profiles.active=local'
 ```
 
-`application-local.properties`에 Supabase JDBC URL·username·password를 채운 뒤 실행합니다. 이 파일은 Git에 올리지 않습니다.
+`application-local.properties`에 Supabase JDBC URL·username·password와 Gmail SMTP(`spring.mail.username`, `spring.mail.password`)를 채운 뒤 실행합니다. 앱 비밀번호는 공백 없이 16자리입니다. 이 파일은 Git에 올리지 않습니다.
+
+메일 발송은 `common`의 `SmtpMailService`를 주입해 `send(to, subject, body)`로 사용합니다.
 
 `main`으로의 직접 push는 이 훅이 거부합니다. `.git/hooks`는 클론에 포함되지 않으므로, 저장소를 받은 뒤 위 복사 명령을 한 번 실행합니다.
 
