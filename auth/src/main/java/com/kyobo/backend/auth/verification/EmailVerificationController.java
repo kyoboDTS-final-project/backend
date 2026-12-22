@@ -17,7 +17,7 @@ public class EmailVerificationController {
 
 	private final EmailVerificationService emailVerificationService;
 
-	@PostMapping
+	@PostMapping("/send")
 	public ApiSuccess<Void> send(@Valid @RequestBody SendEmailVerificationRequest request) {
 		emailVerificationService.sendCode(request.email());
 		return ApiSuccess.ok();
