@@ -1,6 +1,11 @@
-spring.datasource.url=jdbc:postgresql://<HOST>:5432/postgres?sslmode=require
-spring.datasource.username=<USERNAME>
-spring.datasource.password=<DATABASE-PASSWORD>
-spring.mail.username=<GMAIL_ADDRESS>
-spring.mail.password=<GMAIL_APP_PASSWORD>
-app.email-verification.hmac-secret=<HMAC_SECRET>
+spring.application.name=
+server.port=
+spring.security.oauth2.authorizationserver.issuer=
+spring.datasource.driver-class-name=
+spring.jpa.hibernate.ddl-auto=
+spring.config.import=
+spring.mail.host=
+spring.mail.port=
+spring.mail.properties.mail.smtp.auth=
+spring.mail.properties.mail.smtp.starttls.enable=
+app.cors.allowed-origins=

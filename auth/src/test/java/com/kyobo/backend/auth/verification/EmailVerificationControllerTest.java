@@ -51,7 +51,8 @@ class EmailVerificationControllerTest {
 						.content("{\"email\":\"not-an-email\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("올바른 이메일 형식이 아닙니다"));
 	}
 
 	@Test
@@ -90,5 +91,15 @@ class EmailVerificationControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+	}
+
+	@Test
+	void verify_rejectsNonNumericCode() throws Exception {
+		mockMvc.perform(post("/email-verifications/verify")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"email\":\"user@example.com\",\"code\":\"12ab\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.message").value("인증 코드가 유효하지 않습니다"));
 	}
 }

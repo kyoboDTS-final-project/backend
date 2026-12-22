@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kyobo.backend.common.crypto.AesGcmCipher;
 import com.kyobo.backend.common.mail.SmtpMailService;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,24 +33,29 @@ class EmailVerificationServiceTest {
 	private SmtpMailService mailService;
 
 	private HmacCodeDigester digester;
+	private AesGcmCipher cipher;
 	private EmailVerificationService service;
+	private String emailKey;
 
 	@BeforeEach
 	void setUp() {
 		digester = new HmacCodeDigester("test-secret");
-		service = new EmailVerificationService(repository, mailService, digester);
+		cipher = new AesGcmCipher("test-secret");
+		emailKey = cipher.encryptDeterministic("user@example.com");
+		service = new EmailVerificationService(repository, mailService, digester, cipher);
 	}
 
 	@Test
 	void sendCode_savesDigestAndSendsMail() {
-		when(repository.findById("user@example.com")).thenReturn(Optional.empty());
+		when(repository.findById(emailKey)).thenReturn(Optional.empty());
 
 		service.sendCode("  User@Example.com ");
 
 		ArgumentCaptor<EmailVerification> captor = ArgumentCaptor.forClass(EmailVerification.class);
 		verify(repository).save(captor.capture());
 		EmailVerification saved = captor.getValue();
-		assertThat(saved.getEmail()).isEqualTo("user@example.com");
+		assertThat(saved.getEmail()).isEqualTo(emailKey);
+		assertThat(saved.getEmail()).isNotEqualTo("user@example.com");
 		assertThat(saved.getCodeDigest()).hasSize(32);
 		assertThat(saved.getExpiresAt()).isAfter(Instant.now().plusSeconds(60));
 		verify(mailService).send(eq("user@example.com"), eq("이메일 인증 코드"), any());
@@ -58,10 +64,10 @@ class EmailVerificationServiceTest {
 	@Test
 	void sendCode_rejectsWhilePreviousCodeIsValid() {
 		EmailVerification existing = new EmailVerification(
-				"user@example.com",
+				emailKey,
 				digester.digest("123456"),
 				Instant.now().plusSeconds(120));
-		when(repository.findById("user@example.com")).thenReturn(Optional.of(existing));
+		when(repository.findById(emailKey)).thenReturn(Optional.of(existing));
 
 		assertThatThrownBy(() -> service.sendCode("user@example.com"))
 				.isInstanceOf(ResponseStatusException.class)
@@ -74,10 +80,10 @@ class EmailVerificationServiceTest {
 	@Test
 	void sendCode_overwritesExpiredCode() {
 		EmailVerification expired = new EmailVerification(
-				"user@example.com",
+				emailKey,
 				digester.digest("000000"),
 				Instant.now().minusSeconds(1));
-		when(repository.findById("user@example.com")).thenReturn(Optional.of(expired));
+		when(repository.findById(emailKey)).thenReturn(Optional.of(expired));
 
 		service.sendCode("user@example.com");
 
@@ -87,23 +93,23 @@ class EmailVerificationServiceTest {
 
 	@Test
 	void sendCode_deletesRowWhenMailFails() {
-		when(repository.findById("user@example.com")).thenReturn(Optional.empty());
+		when(repository.findById(emailKey)).thenReturn(Optional.empty());
 		doThrow(new RuntimeException("smtp down")).when(mailService)
 				.send(eq("user@example.com"), any(), any());
 
 		assertThatThrownBy(() -> service.sendCode("user@example.com"))
 				.isInstanceOf(RuntimeException.class)
 				.hasMessage("smtp down");
-		verify(repository).deleteById("user@example.com");
+		verify(repository).deleteById(emailKey);
 	}
 
 	@Test
 	void verifyCode_acceptsMatchingCodeAndDeletes() {
 		EmailVerification stored = new EmailVerification(
-				"user@example.com",
+				emailKey,
 				digester.digest("123456"),
 				Instant.now().plusSeconds(60));
-		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+		when(repository.findById(emailKey)).thenReturn(Optional.of(stored));
 
 		service.verifyCode("user@example.com", "123456");
 
@@ -113,10 +119,10 @@ class EmailVerificationServiceTest {
 	@Test
 	void verifyCode_rejectsWrongCode() {
 		EmailVerification stored = new EmailVerification(
-				"user@example.com",
+				emailKey,
 				digester.digest("123456"),
 				Instant.now().plusSeconds(60));
-		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+		when(repository.findById(emailKey)).thenReturn(Optional.of(stored));
 
 		assertThatThrownBy(() -> service.verifyCode("user@example.com", "000000"))
 				.isInstanceOf(ResponseStatusException.class)
@@ -128,10 +134,10 @@ class EmailVerificationServiceTest {
 	@Test
 	void verifyCode_rejectsExpiredCode() {
 		EmailVerification stored = new EmailVerification(
-				"user@example.com",
+				emailKey,
 				digester.digest("123456"),
 				Instant.now().minusSeconds(1));
-		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+		when(repository.findById(emailKey)).thenReturn(Optional.of(stored));
 
 		assertThatThrownBy(() -> service.verifyCode("user@example.com", "123456"))
 				.isInstanceOf(ResponseStatusException.class);

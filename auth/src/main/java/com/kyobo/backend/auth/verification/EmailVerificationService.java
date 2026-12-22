@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kyobo.backend.common.crypto.AesGcmCipher;
 import com.kyobo.backend.common.mail.SmtpMailService;
 
 import lombok.RequiredArgsConstructor;
@@ -24,30 +25,32 @@ public class EmailVerificationService {
 	private final EmailVerificationRepository repository;
 	private final SmtpMailService mailService;
 	private final HmacCodeDigester digester;
+	private final AesGcmCipher cipher;
 
 	public void sendCode(String rawEmail) {
 		String email = normalize(rawEmail);
-		repository.findById(email).ifPresent(existing -> {
+		String emailKey = cipher.encryptDeterministic(email);
+		repository.findById(emailKey).ifPresent(existing -> {
 			if (existing.getExpiresAt().isAfter(Instant.now())) {
 				throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해주세요.");
 			}
 		});
 
 		String code = generateRandomCode();
-		repository.save(new EmailVerification(email, digester.digest(code), Instant.now().plus(CODE_TTL)));
+		repository.save(new EmailVerification(emailKey, digester.digest(code), Instant.now().plus(CODE_TTL)));
 
 		try {
 			mailService.send(email, "이메일 인증 코드", "인증 코드: " + code + "\n5분 안에 입력해주세요.");
 		} catch (RuntimeException e) {
-			repository.deleteById(email);
+			repository.deleteById(emailKey);
 			throw e;
 		}
 	}
 
 	public void verifyCode(String rawEmail, String code) {
-		String email = normalize(rawEmail);
+		String emailKey = cipher.encryptDeterministic(normalize(rawEmail));
 
-		EmailVerification stored = repository.findById(email).orElseThrow(this::invalidCode);
+		EmailVerification stored = repository.findById(emailKey).orElseThrow(this::invalidCode);
 		if (!stored.getExpiresAt().isAfter(Instant.now())) {
 			repository.delete(stored);
 			throw invalidCode();
