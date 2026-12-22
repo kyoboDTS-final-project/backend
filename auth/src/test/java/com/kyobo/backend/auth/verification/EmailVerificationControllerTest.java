@@ -4,6 +4,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.kyobo.backend.common.response.ApiExceptionHandler;
 
 class EmailVerificationControllerTest {
 
@@ -26,16 +29,18 @@ class EmailVerificationControllerTest {
 		LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
 		validator.afterPropertiesSet();
 		mockMvc = MockMvcBuilders.standaloneSetup(new EmailVerificationController(emailVerificationService))
+				.setControllerAdvice(new ApiExceptionHandler())
 				.setValidator(validator)
 				.build();
 	}
 
 	@Test
-	void send_returnsNoContent() throws Exception {
+	void send_returnsSuccessBody() throws Exception {
 		mockMvc.perform(post("/email-verifications")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"user@example.com\"}"))
-				.andExpect(status().isNoContent());
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
 		verify(emailVerificationService).sendCode("user@example.com");
 	}
 
@@ -44,7 +49,9 @@ class EmailVerificationControllerTest {
 		mockMvc.perform(post("/email-verifications")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"not-an-email\"}"))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
 	}
 
 	@Test
@@ -56,6 +63,8 @@ class EmailVerificationControllerTest {
 		mockMvc.perform(post("/email-verifications")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"user@example.com\"}"))
-				.andExpect(status().isTooManyRequests());
+				.andExpect(status().isTooManyRequests())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
 	}
 }

@@ -1,10 +1,11 @@
 package com.kyobo.backend.auth.verification;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.kyobo.backend.common.response.ApiSuccess;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +18,8 @@ public class EmailVerificationController {
 	private final EmailVerificationService emailVerificationService;
 
 	@PostMapping
-	public ResponseEntity<Void> send(@Valid @RequestBody SendEmailVerificationRequest request) {
+	public ApiSuccess<Void> send(@Valid @RequestBody SendEmailVerificationRequest request) {
 		emailVerificationService.sendCode(request.email());
-		return ResponseEntity.noContent().build();
+		return ApiSuccess.ok();
 	}
 }
