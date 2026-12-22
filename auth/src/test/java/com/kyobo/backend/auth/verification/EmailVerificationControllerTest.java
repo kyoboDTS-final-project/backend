@@ -67,4 +67,28 @@ class EmailVerificationControllerTest {
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
 	}
+
+	@Test
+	void verify_returnsSuccessBody() throws Exception {
+		mockMvc.perform(post("/email-verifications/verify")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"email\":\"user@example.com\",\"code\":\"123456\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true));
+		verify(emailVerificationService).verifyCode("user@example.com", "123456");
+	}
+
+	@Test
+	void verify_returnsBadRequestWhenCodeInvalid() throws Exception {
+		doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 코드가 유효하지 않습니다"))
+				.when(emailVerificationService)
+				.verifyCode("user@example.com", "123456");
+
+		mockMvc.perform(post("/email-verifications/verify")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"email\":\"user@example.com\",\"code\":\"123456\"}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+	}
 }

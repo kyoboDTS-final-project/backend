@@ -44,6 +44,20 @@ public class EmailVerificationService {
 		}
 	}
 
+	public void verifyCode(String rawEmail, String code) {
+		String email = normalize(rawEmail);
+
+		EmailVerification stored = repository.findById(email).orElseThrow(this::invalidCode);
+		if (!stored.getExpiresAt().isAfter(Instant.now())) {
+			repository.delete(stored);
+			throw invalidCode();
+		}
+		if (!digester.matches(code, stored.getCodeDigest())) {
+			throw invalidCode();
+		}
+		repository.delete(stored);
+	}
+
 	private static String generateRandomCode() {
 		return String.format("%06d", RANDOM.nextInt(1_000_000));
 	}
@@ -53,5 +67,9 @@ public class EmailVerificationService {
 			throw new IllegalArgumentException("email is required");
 		}
 		return rawEmail.trim().toLowerCase(Locale.ROOT);
+	}
+
+	private ResponseStatusException invalidCode() {
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 코드가 유효하지 않습니다");
 	}
 }

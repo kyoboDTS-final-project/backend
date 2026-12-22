@@ -2,6 +2,7 @@ package com.kyobo.backend.auth.verification;
 
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 import javax.crypto.Mac;
@@ -33,5 +34,12 @@ public class HmacCodeDigester {
 		} catch (NoSuchAlgorithmException | InvalidKeyException e) {
 			throw new IllegalStateException("HMAC-SHA256 digest failed", e);
 		}
+	}
+
+	public boolean matches(String code, byte[] expected) {
+		if (expected == null) {
+			return false;
+		}
+		return MessageDigest.isEqual(digest(code), expected);
 	}
 }

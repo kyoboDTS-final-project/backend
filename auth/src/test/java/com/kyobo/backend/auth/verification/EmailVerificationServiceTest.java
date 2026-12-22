@@ -96,4 +96,45 @@ class EmailVerificationServiceTest {
 				.hasMessage("smtp down");
 		verify(repository).deleteById("user@example.com");
 	}
+
+	@Test
+	void verifyCode_acceptsMatchingCodeAndDeletes() {
+		EmailVerification stored = new EmailVerification(
+				"user@example.com",
+				digester.digest("123456"),
+				Instant.now().plusSeconds(60));
+		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+
+		service.verifyCode("user@example.com", "123456");
+
+		verify(repository).delete(stored);
+	}
+
+	@Test
+	void verifyCode_rejectsWrongCode() {
+		EmailVerification stored = new EmailVerification(
+				"user@example.com",
+				digester.digest("123456"),
+				Instant.now().plusSeconds(60));
+		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+
+		assertThatThrownBy(() -> service.verifyCode("user@example.com", "000000"))
+				.isInstanceOf(ResponseStatusException.class)
+				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+				.isEqualTo(HttpStatus.BAD_REQUEST);
+		verify(repository, never()).delete(any());
+	}
+
+	@Test
+	void verifyCode_rejectsExpiredCode() {
+		EmailVerification stored = new EmailVerification(
+				"user@example.com",
+				digester.digest("123456"),
+				Instant.now().minusSeconds(1));
+		when(repository.findById("user@example.com")).thenReturn(Optional.of(stored));
+
+		assertThatThrownBy(() -> service.verifyCode("user@example.com", "123456"))
+				.isInstanceOf(ResponseStatusException.class);
+		verify(repository).delete(stored);
+	}
 }

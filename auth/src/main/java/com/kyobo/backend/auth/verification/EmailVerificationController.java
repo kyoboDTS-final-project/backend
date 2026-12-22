@@ -22,4 +22,10 @@ public class EmailVerificationController {
 		emailVerificationService.sendCode(request.email());
 		return ApiSuccess.ok();
 	}
+
+	@PostMapping("/verify")
+	public ApiSuccess<Void> verify(@Valid @RequestBody EmailVerificationRequest request) {
+		emailVerificationService.verifyCode(request.email(), request.code());
+		return ApiSuccess.ok();
+	}
 }
