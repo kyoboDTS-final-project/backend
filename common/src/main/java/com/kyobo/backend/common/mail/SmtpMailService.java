@@ -41,20 +41,12 @@ public class SmtpMailService {
 		message.setSubject(mail.subject());
 		message.setText(mail.body());
 		mailSender.send(message);
-		log.info("mail sent to={}", mask(mail.to()));
+		log.info("mail sent to={}", mail.to());
 	}
 
 	private static void requireText(String value, String field) {
 		if (!StringUtils.hasText(value)) {
 			throw new IllegalArgumentException(field + " is required");
 		}
-	}
-
-	private static String mask(String email) {
-		int at = email.indexOf('@');
-		if (at <= 1) {
-			return "***";
-		}
-		return email.charAt(0) + "***" + email.substring(at);
 	}
 }
