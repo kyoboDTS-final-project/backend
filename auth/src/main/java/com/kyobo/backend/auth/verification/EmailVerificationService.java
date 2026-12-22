@@ -39,6 +39,7 @@ public class EmailVerificationService {
 		String code = generateRandomCode();
 		repository.save(new EmailVerification(emailKey, digester.digest(code), Instant.now().plus(CODE_TTL)));
 
+		// TODO: CloudWatch Logging
 		mailService.sendAsync(
 				email,
 				"이메일 인증 코드",
