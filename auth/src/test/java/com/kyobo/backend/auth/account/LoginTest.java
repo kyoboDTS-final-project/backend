@@ -1,0 +1,103 @@
+package com.kyobo.backend.auth.account;
+
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+// DB 없이 서버 설정을 불러온다
+@SpringBootTest(properties = "spring.autoconfigure.exclude="
+        + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+        + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration")
+class LoginTest {
+
+    // 테스트에서만 쓰는 가짜 계정 정보
+    private static final String EMAIL = "admin@test.com";
+    private static final String PASSWORD = "test-password";
+    private static final UUID ACCOUNT_ID = UUID.randomUUID();
+
+    @Autowired
+    WebApplicationContext context;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @MockitoBean
+    AdminAccountRepository repository;
+
+    MockMvc mockMvc;
+
+    @BeforeEach
+    void setUp() {
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .apply(springSecurity())
+                .build();
+    }
+
+    @Test
+    @DisplayName("이메일과 비밀번호가 맞으면 로그인, 이름은 account_id")
+    void login_success() throws Exception {
+        givenAccount(Instant.now());
+
+        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+                .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
+    }
+
+    @Test
+    @DisplayName("비밀번호가 틀리면 로그인에 실패")
+    void login_wrongPassword() throws Exception {
+        givenAccount(Instant.now());
+
+        mockMvc.perform(formLogin().user(EMAIL).password("wrong"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    @DisplayName("이메일 인증 전이면 비밀번호가 맞아도 로그인에 실패")
+    void login_emailNotVerified() throws Exception {
+        givenAccount(null);
+
+        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    @DisplayName("없는 이메일이면 로그인에 실패")
+    void login_unknownEmail() throws Exception {
+        given(repository.findByEmail("none@test.com")).willReturn(Optional.empty());
+
+        mockMvc.perform(formLogin().user("none@test.com").password(PASSWORD))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error"));
+    }
+
+    // 가짜 계정
+    private void givenAccount(Instant emailVerifiedAt) {
+        AdminAccount account = mock(AdminAccount.class);
+        given(account.getAccountId()).willReturn(ACCOUNT_ID);
+        given(account.getPassword()).willReturn(passwordEncoder.encode(PASSWORD));
+        given(account.getEmailVerifiedAt()).willReturn(emailVerifiedAt);
+        given(repository.findByEmail(EMAIL)).willReturn(Optional.of(account));
+    }
+}
