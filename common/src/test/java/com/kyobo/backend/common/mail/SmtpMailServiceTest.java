@@ -2,12 +2,18 @@ package com.kyobo.backend.common.mail;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -48,5 +54,20 @@ class SmtpMailServiceTest {
 		assertThatThrownBy(() -> unconfigured.send("user@example.com", "제목", "본문"))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageContaining("spring.mail.username");
+	}
+
+	@Test
+	void sendAsync_runsFailureCallbackWhenSmtpFails() throws Exception {
+		doThrow(new MailSendException("smtp down")).when(mailSender).send(org.mockito.ArgumentMatchers.any(SimpleMailMessage.class));
+		CountDownLatch latch = new CountDownLatch(1);
+		AtomicBoolean failed = new AtomicBoolean(false);
+
+		smtpMailService.sendAsync("user@example.com", "제목", "본문", () -> {
+			failed.set(true);
+			latch.countDown();
+		});
+
+		assertThat(latch.await(2, TimeUnit.SECONDS)).isTrue();
+		assertThat(failed.get()).isTrue();
 	}
 }

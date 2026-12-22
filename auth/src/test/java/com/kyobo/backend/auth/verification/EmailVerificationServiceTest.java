@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -58,7 +57,7 @@ class EmailVerificationServiceTest {
 		assertThat(saved.getEmail()).isNotEqualTo("user@example.com");
 		assertThat(saved.getCodeDigest()).hasSize(32);
 		assertThat(saved.getExpiresAt()).isAfter(Instant.now().plusSeconds(60));
-		verify(mailService).send(eq("user@example.com"), eq("이메일 인증 코드"), any());
+		verify(mailService).sendAsync(eq("user@example.com"), eq("이메일 인증 코드"), any(), any());
 	}
 
 	@Test
@@ -74,7 +73,7 @@ class EmailVerificationServiceTest {
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
 				.isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 		verify(repository, never()).save(any());
-		verify(mailService, never()).send(any(), any(), any());
+		verify(mailService, never()).sendAsync(any(), any(), any(), any());
 	}
 
 	@Test
@@ -88,18 +87,18 @@ class EmailVerificationServiceTest {
 		service.sendCode("user@example.com");
 
 		verify(repository).save(any(EmailVerification.class));
-		verify(mailService).send(eq("user@example.com"), eq("이메일 인증 코드"), any());
+		verify(mailService).sendAsync(eq("user@example.com"), eq("이메일 인증 코드"), any(), any());
 	}
 
 	@Test
 	void sendCode_deletesRowWhenMailFails() {
 		when(repository.findById(emailKey)).thenReturn(Optional.empty());
-		doThrow(new RuntimeException("smtp down")).when(mailService)
-				.send(eq("user@example.com"), any(), any());
 
-		assertThatThrownBy(() -> service.sendCode("user@example.com"))
-				.isInstanceOf(RuntimeException.class)
-				.hasMessage("smtp down");
+		service.sendCode("user@example.com");
+
+		ArgumentCaptor<Runnable> failureCaptor = ArgumentCaptor.forClass(Runnable.class);
+		verify(mailService).sendAsync(eq("user@example.com"), eq("이메일 인증 코드"), any(), failureCaptor.capture());
+		failureCaptor.getValue().run();
 		verify(repository).deleteById(emailKey);
 	}
 

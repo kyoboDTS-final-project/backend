@@ -39,12 +39,11 @@ public class EmailVerificationService {
 		String code = generateRandomCode();
 		repository.save(new EmailVerification(emailKey, digester.digest(code), Instant.now().plus(CODE_TTL)));
 
-		try {
-			mailService.send(email, "이메일 인증 코드", "인증 코드: " + code + "\n5분 안에 입력해주세요.");
-		} catch (RuntimeException e) {
-			repository.deleteById(emailKey);
-			throw e;
-		}
+		mailService.sendAsync(
+				email,
+				"이메일 인증 코드",
+				"인증 코드: " + code + "\n5분 안에 입력해주세요.",
+				() -> repository.deleteById(emailKey));
 	}
 
 	public void verifyCode(String rawEmail, String code) {

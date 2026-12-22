@@ -24,6 +24,19 @@ public class SmtpMailService {
 		send(new MailMessage(to, subject, body));
 	}
 
+	public void sendAsync(String to, String subject, String body, Runnable onFailure) {
+		Thread.startVirtualThread(() -> {
+			try {
+				send(to, subject, body);
+			} catch (RuntimeException e) {
+				log.error("mail send failed to={}", to, e);
+				if (onFailure != null) {
+					onFailure.run();
+				}
+			}
+		});
+	}
+
 	public void send(MailMessage mail) {
 		if (mail == null) {
 			throw new IllegalArgumentException("mail is required");
