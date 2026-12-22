@@ -3,3 +3,4 @@ spring.datasource.username=<USERNAME>
 spring.datasource.password=<DATABASE-PASSWORD>
 spring.mail.username=<GMAIL_ADDRESS>
 spring.mail.password=<GMAIL_APP_PASSWORD>
+app.email-verification.hmac-secret=<HMAC_SECRET>
