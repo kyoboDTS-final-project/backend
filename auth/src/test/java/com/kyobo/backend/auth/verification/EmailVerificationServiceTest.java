@@ -14,6 +14,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -42,6 +45,17 @@ class EmailVerificationServiceTest {
 		cipher = new AesGcmCipher("test-secret");
 		emailKey = cipher.encryptDeterministic("user@example.com");
 		service = new EmailVerificationService(repository, mailService, digester, cipher);
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = {" ", "\t"})
+	void sendCode_rejectsBlankEmail(String rawEmail) {
+		assertThatThrownBy(() -> service.sendCode(rawEmail))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessage("email is required");
+		verify(repository, never()).findById(any());
+		verify(mailService, never()).sendAsync(any(), any(), any(), any());
 	}
 
 	@Test
