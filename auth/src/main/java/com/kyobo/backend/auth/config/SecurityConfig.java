@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -55,13 +56,16 @@ public class SecurityConfig {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
     @Bean
-    RegisteredClientRepository clients() {
+    RegisteredClientRepository clients(
+            // properties에서 값을 찾아 변수에 넣어준다
+            @Value("${app.oauth2.web.redirect-uri}") String redirectUri,
+            @Value("${app.oauth2.web.post-logout-redirect-uri}") String postLogoutRedirectUri) {
         RegisteredClient web = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("web")
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                .redirectUri("http://localhost:5173/callback")
-                .postLogoutRedirectUri("http://localhost:5173")
+                .redirectUri(redirectUri)
+                .postLogoutRedirectUri(postLogoutRedirectUri)
                 .scope(OidcScopes.OPENID)
                 .build();
         return new InMemoryRegisteredClientRepository(web);

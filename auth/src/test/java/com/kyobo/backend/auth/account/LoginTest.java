@@ -9,6 +9,7 @@ import static org.springframework.security.test.web.servlet.setup.SecurityMockMv
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 import com.kyobo.backend.auth.verification.EmailVerificationRepository;
+import com.kyobo.backend.common.crypto.AesGcmCipher;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -25,15 +26,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-
-@SpringBootTest(properties = "spring.autoconfigure.exclude="
+@SpringBootTest(properties = {"app.crypto.secret=test-secret", "spring.autoconfigure.exclude="
         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
-        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration")
+        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration"})
 class LoginTest {
 
     private static final String EMAIL = "admin@test.com";
-    private static final String PASSWORD = "test-password";
+    private static final String PASSWORD = "test-password1!";
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
 
     @Autowired
@@ -41,6 +41,9 @@ class LoginTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    AesGcmCipher cipher;
 
     @MockitoBean
     AdminAccountRepository repository;
@@ -89,11 +92,20 @@ class LoginTest {
     @Test
     @DisplayName("없는 이메일이면 로그인에 실패")
     void login_unknownEmail() throws Exception {
-        given(repository.findByEmail("none@test.com")).willReturn(Optional.empty());
+        given(repository.findByEmail(cipher.encryptDeterministic("none@test.com"))).willReturn(Optional.empty());
 
         mockMvc.perform(formLogin().user("none@test.com").password(PASSWORD))
                 .andExpect(unauthenticated())
                 .andExpect(redirectedUrl("/login?error"));
+    }
+
+    @Test
+    @DisplayName("대문자와 공백이 섞여도 같은 이메일로 로그인")
+    void login_normalizesEmail() throws Exception {
+        givenAccount(Instant.now());
+
+        mockMvc.perform(formLogin().user(" Admin@Test.com ").password(PASSWORD))
+                .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
     }
 
     private void givenAccount(Instant emailVerifiedAt) {
@@ -101,6 +113,6 @@ class LoginTest {
         given(account.getAccountId()).willReturn(ACCOUNT_ID);
         given(account.getPassword()).willReturn(passwordEncoder.encode(PASSWORD));
         given(account.getEmailVerifiedAt()).willReturn(emailVerifiedAt);
-        given(repository.findByEmail(EMAIL)).willReturn(Optional.of(account));
+        given(repository.findByEmail(cipher.encryptDeterministic(EMAIL))).willReturn(Optional.of(account));
     }
 }
