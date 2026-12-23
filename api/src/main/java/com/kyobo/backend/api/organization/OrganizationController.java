@@ -26,4 +26,20 @@ public class OrganizationController {
 				organization.getOrganizationId(),
 				organization.getName()));
 	}
+
+	// TODO: encrypt password
+	@PostMapping("check-password")
+	public ApiSuccess<CreateOrganizationResponse> updatePassword(
+			@Valid @RequestBody UpdateOrganizationPWRequest request) {
+		Organization organization = organizationService.checkPassword(request.organizationId(), request.password());
+		return ApiSuccess.ok();
+	}
+
+	// TODO: encrypt password
+	@PatchMapping
+	public ApiSuccess<CreateOrganizationResponse> updatePassword(
+			@Valid @RequestBody UpdateOrganizationPWRequest request) {
+		Organization organization = organizationService.updatePassword(request.organizationId(), request.password());
+		return ApiSuccess.ok();
+	}
 }
