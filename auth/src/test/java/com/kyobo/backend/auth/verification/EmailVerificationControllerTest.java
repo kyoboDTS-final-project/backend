@@ -36,7 +36,7 @@ class EmailVerificationControllerTest {
 
 	@Test
 	void send_returnsSuccessBody() throws Exception {
-		mockMvc.perform(post("/email-verifications")
+		mockMvc.perform(post("/email-verifications/send")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"user@example.com\"}"))
 				.andExpect(status().isOk())
@@ -46,7 +46,7 @@ class EmailVerificationControllerTest {
 
 	@Test
 	void send_rejectsMalformedEmail() throws Exception {
-		mockMvc.perform(post("/email-verifications")
+		mockMvc.perform(post("/email-verifications/send")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"not-an-email\"}"))
 				.andExpect(status().isBadRequest())
@@ -61,12 +61,22 @@ class EmailVerificationControllerTest {
 				.when(emailVerificationService)
 				.sendCode("user@example.com");
 
-		mockMvc.perform(post("/email-verifications")
+		mockMvc.perform(post("/email-verifications/send")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\":\"user@example.com\"}"))
 				.andExpect(status().isTooManyRequests())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+	}
+
+	@Test
+	void send_rejectsEmptyBody() throws Exception {
+		mockMvc.perform(post("/email-verifications/send")
+						.contentType(MediaType.APPLICATION_JSON))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 본문이 올바르지 않습니다"));
 	}
 
 	@Test
