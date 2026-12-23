@@ -33,7 +33,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.util.UriComponentsBuilder;
 
-// DB 없이 서버 설정을 불러온다
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
@@ -56,11 +55,11 @@ class TokenFlowTest {
     PasswordEncoder passwordEncoder;
 
     @MockitoBean
-    AdminAccountRepository repository; // DB 대신 쓸 가짜 레포지토리
+    AdminAccountRepository repository;
 
-    MockMvc mockMvc; // 브라우저 대신 요청을 보내는 도구
+    MockMvc mockMvc;
 
-    @BeforeEach // 각 테스트 전에 도구와 가짜 계정을 준비한다
+    @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
@@ -88,9 +87,9 @@ class TokenFlowTest {
     @DisplayName("이미 사용한 code로는 토큰을 받을 수 없다")
     void issueToken_usedCode() throws Exception {
         String code = requestCode(login());
-        requestToken(code).andExpect(status().isOk()); // 첫 번째는 성공한다
+        requestToken(code).andExpect(status().isOk());
 
-        requestToken(code)                             // 같은 code를 다시 쓴다
+        requestToken(code)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("invalid_grant"));
     }
@@ -99,15 +98,14 @@ class TokenFlowTest {
     @DisplayName("로그인 세션이 있으면 비밀번호 없이 토큰을 다시 받는다")
     void reissueToken_success() throws Exception {
         MockHttpSession session = login();
-        requestToken(requestCode(session)).andExpect(status().isOk()); // 처음 받는다
+        requestToken(requestCode(session)).andExpect(status().isOk());
 
-        requestToken(requestCode(session)).andExpect(status().isOk()); // 같은 세션으로 다시 받는다
+        requestToken(requestCode(session)).andExpect(status().isOk());
     }
 
     @Test
     @DisplayName("React 주소에서 보낸 토큰 요청은 허용한다")
     void cors_allowed() throws Exception {
-        // 브라우저가 실제 요청 전에 "보내도 돼?"라고 물어보는 요청이다
         mockMvc.perform(options("/oauth2/token")
                         .header("Origin", REACT)
                         .header("Access-Control-Request-Method", "POST"))
@@ -129,24 +127,22 @@ class TokenFlowTest {
     void logout_success() throws Exception {
         MockHttpSession session = login();
         String response = requestToken(requestCode(session)).andReturn().getResponse().getContentAsString();
-        String idToken = JsonPath.read(response, "$.id_token"); // 응답에서 ID Token만 꺼낸다
+        String idToken = JsonPath.read(response, "$.id_token");
 
         mockMvc.perform(get("/connect/logout")
                         .session(session)
-                        .queryParam("id_token_hint", idToken)             // 누가 로그아웃하는지 알려 준다
-                        .queryParam("post_logout_redirect_uri", REACT))   // 돌아갈 주소
+                        .queryParam("id_token_hint", idToken)
+                        .queryParam("post_logout_redirect_uri", REACT))
                 .andExpect(redirectedUrl(REACT));
 
-        assertThat(session.isInvalid()).isTrue(); // 로그인 세션이 사라졌는지 확인한다
+        assertThat(session.isInvalid()).isTrue();
     }
 
-    // 로그인하고, 로그인 기록이 담긴 세션을 돌려준다
     private MockHttpSession login() throws Exception {
         return (MockHttpSession) mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
                 .andReturn().getRequest().getSession();
     }
 
-    // 로그인된 세션으로 code를 받는다
     private String requestCode(MockHttpSession session) throws Exception {
         String url = mockMvc.perform(get("/oauth2/authorize")
                         .session(session)
@@ -158,11 +154,9 @@ class TokenFlowTest {
                         .queryParam("code_challenge_method", "S256"))
                 .andReturn().getResponse().getRedirectedUrl();
 
-        // http://localhost:5173/callback?code=... 에서 code 값만 꺼낸다
         return UriComponentsBuilder.fromUriString(url).build().getQueryParams().getFirst("code");
     }
 
-    // code를 보내 토큰을 요청한다
     private ResultActions requestToken(String code) throws Exception {
         return mockMvc.perform(post("/oauth2/token")
                 .param("grant_type", "authorization_code")

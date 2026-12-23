@@ -23,14 +23,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-// DB 없이 서버 설정을 불러온다
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
         + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration")
 class LoginTest {
 
-    // 테스트에서만 쓰는 가짜 계정 정보
     private static final String EMAIL = "admin@test.com";
     private static final String PASSWORD = "test-password";
     private static final UUID ACCOUNT_ID = UUID.randomUUID();
@@ -92,7 +90,6 @@ class LoginTest {
                 .andExpect(redirectedUrl("/login?error"));
     }
 
-    // 가짜 계정
     private void givenAccount(Instant emailVerifiedAt) {
         AdminAccount account = mock(AdminAccount.class);
         given(account.getAccountId()).willReturn(ACCOUNT_ID);
