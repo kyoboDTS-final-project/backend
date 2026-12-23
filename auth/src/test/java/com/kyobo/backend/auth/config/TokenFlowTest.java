@@ -17,6 +17,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.kyobo.backend.auth.account.AdminAccount;
 import com.kyobo.backend.auth.account.AdminAccountRepository;
 import com.kyobo.backend.auth.verification.EmailVerificationRepository;
+import com.kyobo.backend.common.crypto.AesGcmCipher;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,18 +35,17 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.util.UriComponentsBuilder;
 
-@SpringBootTest(properties = "spring.autoconfigure.exclude="
+@SpringBootTest(properties = {"app.crypto.secret=test-secret", "spring.autoconfigure.exclude="
         + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
         + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
-        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration")
+        + "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration"})
 class TokenFlowTest {
 
     private static final String EMAIL = "admin@test.com";
-    private static final String PASSWORD = "test-password";
+    private static final String PASSWORD = "test-password1!";
     private static final String REACT = "http://localhost:5173";
     private static final String CALLBACK = REACT + "/callback";
 
-    // PKCE 연습용 값. 두 값은 서로 짝이 맞는다
     private static final String VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     private static final String CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 
@@ -54,6 +54,9 @@ class TokenFlowTest {
 
     @Autowired
     PasswordEncoder passwordEncoder;
+
+    @Autowired
+    AesGcmCipher cipher;
 
     @MockitoBean
     AdminAccountRepository repository;
@@ -73,7 +76,7 @@ class TokenFlowTest {
         given(account.getAccountId()).willReturn(UUID.randomUUID());
         given(account.getPassword()).willReturn(passwordEncoder.encode(PASSWORD));
         given(account.getEmailVerifiedAt()).willReturn(Instant.now());
-        given(repository.findByEmail(EMAIL)).willReturn(Optional.of(account));
+        given(repository.findByEmail(cipher.encryptDeterministic(EMAIL))).willReturn(Optional.of(account));
     }
 
     @Test
