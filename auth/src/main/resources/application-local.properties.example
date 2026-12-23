@@ -9,3 +9,6 @@ spring.mail.port=
 spring.mail.properties.mail.smtp.auth=
 spring.mail.properties.mail.smtp.starttls.enable=
 app.cors.allowed-origins=
+
+app.oauth2.web.redirect-uri=
+app.oauth2.web.post-logout-redirect-uri=
