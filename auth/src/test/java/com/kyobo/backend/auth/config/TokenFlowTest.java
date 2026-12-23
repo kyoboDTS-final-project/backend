@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.kyobo.backend.auth.account.AdminAccount;
 import com.kyobo.backend.auth.account.AdminAccountRepository;
+import com.kyobo.backend.auth.verification.EmailVerificationRepository;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -56,6 +57,9 @@ class TokenFlowTest {
 
     @MockitoBean
     AdminAccountRepository repository;
+
+    @MockitoBean
+    EmailVerificationRepository emailVerificationRepository;
 
     MockMvc mockMvc;
 
