@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 import java.time.Instant;
 import java.util.UUID;
 
-//TODO DB adin_accounts 테이블과 연결
 @Entity
 @Table(name = "admin_accounts")
 @Getter
