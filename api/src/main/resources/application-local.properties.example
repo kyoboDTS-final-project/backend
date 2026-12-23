@@ -1,3 +1,9 @@
-spring.datasource.url=jdbc:postgresql://<HOST>:5432/postgres?sslmode=require
-spring.datasource.username=<USERNAME>
-spring.datasource.password=<DATABASE-PASSWORD>
+spring.datasource.url=
+com:5432/postgres?sslmode=
+spring.datasource.username=
+spring.datasource.password=
+spring.datasource.hikari.maximum-pool-size=
+spring.datasource.hikari.minimum-idle=
+spring.mail.username=
+spring.mail.password=
+app.crypto.secret=
