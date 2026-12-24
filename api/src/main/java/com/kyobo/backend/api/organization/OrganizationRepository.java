@@ -1,7 +1,6 @@
 package com.kyobo.backend.api.organization;
 
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,7 +13,13 @@ public interface OrganizationRepository extends JpaRepository<Organization, Inte
 
 	Optional<Organization> findByName(String name);
 
-	List<Organization> findByOrganizationIdIn(Collection<Integer> organizationIds);
+	@Query("""
+			select o from Organization o, OrganizationAdmin oa
+			where o.organizationId = oa.organizationId
+			  and oa.adminId = :adminId
+			order by oa.lastVisitedAt desc nulls first
+			""")
+	List<Organization> findAllByAdminIdOrderByLastVisitedAtDesc(@Param("adminId") Long adminId);
 
 	@Modifying
 	@Query("update Organization o set o.password = :passwordHash, o.passwordChangedAt = :changedAt where o.organizationId = :organizationId")

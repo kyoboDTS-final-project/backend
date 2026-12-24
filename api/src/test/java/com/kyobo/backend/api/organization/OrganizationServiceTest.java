@@ -39,21 +39,24 @@ class OrganizationServiceTest {
 
 	@Test
 	void findAll_returnsEmptyWhenAdminHasNoOrganizations() {
-		when(organizationAdminRepository.findOrganizationIdsByAdminId(1L)).thenReturn(List.of());
+		when(repository.findAllByAdminIdOrderByLastVisitedAtDesc(1L)).thenReturn(List.of());
 
 		assertThat(service.findAll(1L)).isEmpty();
 	}
 
 	@Test
-	void findAll_loadsOrganizationsByIdsFromRelationTable() {
-		Organization organization = new Organization("교보", "secret", Instant.now());
-		ReflectionTestUtils.setField(organization, "organizationId", 7);
-		when(organizationAdminRepository.findOrganizationIdsByAdminId(1L)).thenReturn(List.of(7));
-		when(repository.findByOrganizationIdIn(List.of(7))).thenReturn(List.of(organization));
+	void findAll_mapsJoinedOrganizationsInVisitOrder() {
+		Organization newer = new Organization("나중", "secret", Instant.now());
+		Organization older = new Organization("먼저", "secret", Instant.now());
+		ReflectionTestUtils.setField(newer, "organizationId", 7);
+		ReflectionTestUtils.setField(older, "organizationId", 2);
+		when(repository.findAllByAdminIdOrderByLastVisitedAtDesc(1L)).thenReturn(List.of(newer, older));
 
 		List<CreateOrganizationResponse> result = service.findAll(1L);
 
-		assertThat(result).containsExactly(new CreateOrganizationResponse(7, "교보"));
+		assertThat(result).containsExactly(
+				new CreateOrganizationResponse(7, "나중"),
+				new CreateOrganizationResponse(2, "먼저"));
 	}
 
 	@Test

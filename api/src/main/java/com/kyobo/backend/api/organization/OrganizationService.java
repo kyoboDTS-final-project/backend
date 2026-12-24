@@ -24,11 +24,7 @@ public class OrganizationService {
 		if (adminId == null) {
 			return List.of();
 		}
-		List<Integer> organizationIds = organizationAdminRepository.findOrganizationIdsByAdminId(adminId);
-		if (organizationIds.isEmpty()) {
-			return List.of();
-		}
-		return repository.findByOrganizationIdIn(organizationIds).stream()
+		return repository.findAllByAdminIdOrderByLastVisitedAtDesc(adminId).stream()
 				.map(organization -> new CreateOrganizationResponse(
 						organization.getOrganizationId(),
 						organization.getName()))

@@ -41,7 +41,7 @@ class OrganizationControllerTest {
 
 	@Test
 	void findAll_returnsOrganizationNamesWithoutPassword() throws Exception {
-		when(organizationService.findAll(null)).thenReturn(List.of(new CreateOrganizationResponse(7, "교보")));
+		when(organizationService.findAll(1L)).thenReturn(List.of(new CreateOrganizationResponse(7, "교보")));
 
 		mockMvc.perform(get("/organizations"))
 				.andExpect(status().isOk())
@@ -49,7 +49,7 @@ class OrganizationControllerTest {
 				.andExpect(jsonPath("$.data[0].organizationId").value(7))
 				.andExpect(jsonPath("$.data[0].name").value("교보"))
 				.andExpect(jsonPath("$.data[0].password").doesNotExist());
-		verify(organizationService).findAll(null);
+		verify(organizationService).findAll(1L);
 	}
 
 	@Test
