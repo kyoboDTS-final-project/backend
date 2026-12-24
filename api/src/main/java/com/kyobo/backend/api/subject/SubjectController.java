@@ -1,7 +1,5 @@
-package com.kyobo.backend.api.examcategory.controller;
+package com.kyobo.backend.api.subject;
 
-import com.kyobo.backend.api.examcategory.domain.Subject;
-import com.kyobo.backend.api.examcategory.service.SubjectService;
 import com.kyobo.backend.common.response.ApiSuccess;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;

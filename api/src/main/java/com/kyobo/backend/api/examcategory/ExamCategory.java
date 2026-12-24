@@ -1,4 +1,4 @@
-package com.kyobo.backend.api.examcategory.domain;
+package com.kyobo.backend.api.examcategory;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,22 +8,19 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "subjects")
-public class Subject {
+@Table(name = "exam_categories")
+public class ExamCategory {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "subject_id")
+    @Column(name = "exam_category_id")
     private Long id;
 
-    @Column(name = "exam_category_id", nullable = false)
-    private Long examCategoryId;
+    @Column(name = "org_id", nullable = false)
+    private Long orgId;
 
     @Column(name = "name", nullable = false, length = 100)
     private String name;
-
-    @Column(name = "display_order", nullable = false)
-    private short displayOrder;
 
     @Column(name = "is_archived", nullable = false)
     private boolean archived = false;
@@ -31,22 +28,21 @@ public class Subject {
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted;
 
-    protected Subject() {
+    protected ExamCategory() {
     }
 
-    public Subject(Long examCategoryId, String name, short displayOrder) {
-        this.examCategoryId = examCategoryId;
+    public ExamCategory(Long orgId, String name) {
+        this.orgId = orgId;
         this.name = name;
-        this.displayOrder = displayOrder;
         this.deleted = false;
     }
 
     public Long getId() {
-        return id;
+        return this.id;
     }
 
-    public void rename(String newName) {
-        this.name = newName;
+    public void rename(String name) {
+        this.name = name;
     }
 
     public void markDeleted() {

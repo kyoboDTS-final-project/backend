@@ -1,8 +1,6 @@
-package com.kyobo.backend.api.examcategory.service;
+package com.kyobo.backend.api.subject;
 
-import com.kyobo.backend.api.examcategory.domain.Subject;
-import com.kyobo.backend.api.examcategory.repository.ExamCategoryRepository;
-import com.kyobo.backend.api.examcategory.repository.SubjectRepository;
+import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;

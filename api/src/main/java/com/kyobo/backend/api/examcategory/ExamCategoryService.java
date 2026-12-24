@@ -1,7 +1,5 @@
-package com.kyobo.backend.api.examcategory.service;
+package com.kyobo.backend.api.examcategory;
 
-import com.kyobo.backend.api.examcategory.domain.ExamCategory;
-import com.kyobo.backend.api.examcategory.repository.ExamCategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;

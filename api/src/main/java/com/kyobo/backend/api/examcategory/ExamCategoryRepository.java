@@ -1,6 +1,5 @@
-package com.kyobo.backend.api.examcategory.repository;
+package com.kyobo.backend.api.examcategory;
 
-import com.kyobo.backend.api.examcategory.domain.ExamCategory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
