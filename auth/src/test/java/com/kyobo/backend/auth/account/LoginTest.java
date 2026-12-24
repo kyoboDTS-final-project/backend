@@ -52,6 +52,9 @@ class LoginTest {
     AdminAccountRepository repository;
 
     @MockitoBean
+    AdminRepository adminRepository;
+
+    @MockitoBean
     EmailVerificationRepository emailVerificationRepository;
 
     MockMvc mockMvc;

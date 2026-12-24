@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import com.kyobo.backend.auth.verification.EmailVerificationRepository;
+import com.kyobo.backend.auth.account.AdminRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
@@ -18,6 +19,8 @@ class AuthApplicationTests {
     AdminAccountRepository adminAccountRepository;
 	@MockitoBean
 	EmailVerificationRepository emailVerificationRepository;
+    @MockitoBean
+    AdminRepository adminRepository;
 
 	@Test
 	void contextLoads() {

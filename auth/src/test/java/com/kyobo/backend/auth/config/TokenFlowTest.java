@@ -18,6 +18,10 @@ import com.kyobo.backend.auth.account.AdminAccount;
 import com.kyobo.backend.auth.account.AdminAccountRepository;
 import com.kyobo.backend.auth.verification.EmailVerificationRepository;
 import com.kyobo.backend.common.crypto.AesGcmCipher;
+import com.kyobo.backend.auth.account.Admin;
+import com.kyobo.backend.auth.account.AdminRepository;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -48,6 +52,7 @@ class TokenFlowTest {
 
     private static final String VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     private static final String CHALLENGE = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    private static final UUID ACCOUNT_ID = UUID.randomUUID();
 
     @Autowired
     WebApplicationContext context;
@@ -62,6 +67,9 @@ class TokenFlowTest {
     AdminAccountRepository repository;
 
     @MockitoBean
+    AdminRepository adminRepository;
+
+    @MockitoBean
     EmailVerificationRepository emailVerificationRepository;
 
     MockMvc mockMvc;
@@ -72,11 +80,17 @@ class TokenFlowTest {
                 .apply(springSecurity())
                 .build();
 
+        // admin_accounts의 가짜 계정
         AdminAccount account = mock(AdminAccount.class);
-        given(account.getAccountId()).willReturn(UUID.randomUUID());
+        given(account.getAccountId()).willReturn(ACCOUNT_ID);
         given(account.getPassword()).willReturn(passwordEncoder.encode(PASSWORD));
         given(account.getEmailVerifiedAt()).willReturn(Instant.now());
         given(repository.findByEmail(cipher.encryptDeterministic(EMAIL))).willReturn(Optional.of(account));
+
+        // [추가] admins의 가짜 관리자. 위 계정과 ACCOUNT_ID로 연결된다
+        Admin admin = mock(Admin.class);
+        given(admin.getAdminId()).willReturn(1L);
+        given(adminRepository.findByAuthSubject(ACCOUNT_ID)).willReturn(Optional.of(admin));
     }
 
     @Test
@@ -88,6 +102,19 @@ class TokenFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.access_token").exists())
                 .andExpect(jsonPath("$.id_token").exists());
+    }
+
+    @Test
+    @DisplayName("Access Token에 admin_id와 역할이 들어 있고, sub는 account_id다")
+    void accessToken_claims() throws Exception {
+
+        String response = requestToken(requestCode(login())).andReturn().getResponse().getContentAsString();
+        String accessToken = JsonPath.read(response, "$.access_token");
+
+        JWTClaimsSet claims = SignedJWT.parse(accessToken).getJWTClaimsSet();
+        assertThat(claims.getSubject()).isEqualTo(ACCOUNT_ID.toString());
+        assertThat(claims.getLongClaim("admin_id")).isEqualTo(1L);
+        assertThat(claims.getStringListClaim("roles")).containsExactly("ROLE_ADMIN");
     }
 
     @Test
