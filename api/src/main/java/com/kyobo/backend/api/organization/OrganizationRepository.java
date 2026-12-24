@@ -1,14 +1,21 @@
 package com.kyobo.backend.api.organization;
 
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface OrganizationRepository extends JpaRepository<Organization, Integer> {
 
 	Optional<Organization> findByName(String name);
 
-	Optional<Organization> findById(Integer organizationId);
-
-	void updatePassword(Integer organizationId, String password_hash, Instant passwordChangedAt);
+	@Modifying
+	@Query("update Organization o set o.password = :passwordHash, o.passwordChangedAt = :changedAt where o.organizationId = :organizationId")
+	void updatePassword(
+			@Param("organizationId") Integer organizationId,
+			@Param("passwordHash") String passwordHash,
+			@Param("changedAt") Instant passwordChangedAt);
 }
