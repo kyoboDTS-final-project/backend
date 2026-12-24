@@ -80,14 +80,12 @@ class TokenFlowTest {
                 .apply(springSecurity())
                 .build();
 
-        // admin_accounts의 가짜 계정
         AdminAccount account = mock(AdminAccount.class);
         given(account.getAccountId()).willReturn(ACCOUNT_ID);
         given(account.getPassword()).willReturn(passwordEncoder.encode(PASSWORD));
         given(account.getEmailVerifiedAt()).willReturn(Instant.now());
         given(repository.findByEmail(cipher.encryptDeterministic(EMAIL))).willReturn(Optional.of(account));
 
-        // [추가] admins의 가짜 관리자. 위 계정과 ACCOUNT_ID로 연결된다
         Admin admin = mock(Admin.class);
         given(admin.getAdminId()).willReturn(1L);
         given(adminRepository.findByAuthSubject(ACCOUNT_ID)).willReturn(Optional.of(admin));

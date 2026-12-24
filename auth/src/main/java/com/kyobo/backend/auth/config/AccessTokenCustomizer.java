@@ -2,11 +2,11 @@ package com.kyobo.backend.auth.config;
 
 import com.kyobo.backend.auth.account.Admin;
 import com.kyobo.backend.auth.account.AdminRepository;
-import lombok.AccessLevel;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.oauth2.core.OAuth2Token;
+
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
@@ -37,7 +37,7 @@ public class AccessTokenCustomizer implements
 
         UUID accountId = UUID.fromString(principal.getName());
         Admin admin = adminRepository.findByAuthSubject(accountId)
-                .orElseThrow(() -> new IllegalArgumentException("admins에 연결된 관리자가 없습니다."));
+                .orElseThrow(() -> new IllegalStateException("admins에 연결된 관리자가 없습니다."));
 
         context.getClaims()
                 .claim("roles", roles)
