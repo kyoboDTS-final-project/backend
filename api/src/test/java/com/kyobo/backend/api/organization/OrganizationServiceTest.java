@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,13 +26,34 @@ class OrganizationServiceTest {
 	@Mock
 	private OrganizationRepository repository;
 	@Mock
+	private OrganizationAdminRepository organizationAdminRepository;
+	@Mock
 	private PasswordEncoder passwordEncoder;
 
 	private OrganizationService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new OrganizationService(repository, passwordEncoder);
+		service = new OrganizationService(repository, organizationAdminRepository, passwordEncoder);
+	}
+
+	@Test
+	void findAll_returnsEmptyWhenAdminHasNoOrganizations() {
+		when(organizationAdminRepository.findOrganizationIdsByAdminId(1L)).thenReturn(List.of());
+
+		assertThat(service.findAll(1L)).isEmpty();
+	}
+
+	@Test
+	void findAll_loadsOrganizationsByIdsFromRelationTable() {
+		Organization organization = new Organization("교보", "secret", Instant.now());
+		ReflectionTestUtils.setField(organization, "organizationId", 7);
+		when(organizationAdminRepository.findOrganizationIdsByAdminId(1L)).thenReturn(List.of(7));
+		when(repository.findByOrganizationIdIn(List.of(7))).thenReturn(List.of(organization));
+
+		List<CreateOrganizationResponse> result = service.findAll(1L);
+
+		assertThat(result).containsExactly(new CreateOrganizationResponse(7, "교보"));
 	}
 
 	@Test

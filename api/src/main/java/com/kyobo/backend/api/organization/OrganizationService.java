@@ -1,6 +1,7 @@
 package com.kyobo.backend.api.organization;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -16,7 +17,23 @@ import lombok.RequiredArgsConstructor;
 public class OrganizationService {
 
 	private final OrganizationRepository repository;
+	private final OrganizationAdminRepository organizationAdminRepository;
 	private final PasswordEncoder passwordEncoder;
+
+	public List<CreateOrganizationResponse> findAll(Long adminId) {
+		if (adminId == null) {
+			return List.of();
+		}
+		List<Integer> organizationIds = organizationAdminRepository.findOrganizationIdsByAdminId(adminId);
+		if (organizationIds.isEmpty()) {
+			return List.of();
+		}
+		return repository.findByOrganizationIdIn(organizationIds).stream()
+				.map(organization -> new CreateOrganizationResponse(
+						organization.getOrganizationId(),
+						organization.getName()))
+				.toList();
+	}
 
 	// TODO: encrypt password
 	// TODO: admin id
