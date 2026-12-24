@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
@@ -19,7 +18,6 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 import java.util.UUID;
 
@@ -47,7 +45,7 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain loginChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain loginChain(HttpSecurity http, LoginResponseHandler handler) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth ->auth
@@ -55,12 +53,11 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginProcessingUrl("/login")
-                        .successHandler(((request, response, authentication) ->
-                                response.setStatus(HttpStatus.NO_CONTENT.value())))
-                        .failureHandler(((request, response, authentication) ->
-                                response.setStatus(HttpStatus.UNAUTHORIZED.value()))))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                        .successHandler(handler::onSuccess)
+                        .failureHandler(handler::onFailure))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(handler::onUnauthenticated)
+                        .accessDeniedHandler(handler::onDenied));
 
         return http.build();
     }
@@ -70,9 +67,9 @@ public class SecurityConfig {
     }
     @Bean
     RegisteredClientRepository clients(
-            // properties에서 값을 찾아 변수에 넣어준다
             @Value("${app.oauth2.web.redirect-uri}") String redirectUri,
             @Value("${app.oauth2.web.post-logout-redirect-uri}") String postLogoutRedirectUri) {
+
         RegisteredClient web = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("web")
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)

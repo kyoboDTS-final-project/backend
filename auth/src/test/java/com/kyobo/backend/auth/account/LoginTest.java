@@ -23,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -72,8 +73,8 @@ class LoginTest {
         givenAccount(Instant.now());
 
         mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
-                .andExpect(status().isNoContent())       // 204
-                .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test
@@ -112,7 +113,7 @@ class LoginTest {
         givenAccount(Instant.now());
 
         mockMvc.perform(formLogin().user(" Admin@Test.com ").password(PASSWORD))
-                .andExpect(status().isNoContent())
+                .andExpect(status().isOk())
                 .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
     }
 
@@ -121,7 +122,7 @@ class LoginTest {
     void csrf_withoutLogin() throws Exception {
         mockMvc.perform(get("/csrf"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token").isNotEmpty());
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
     }
 
     @Test
@@ -132,7 +133,17 @@ class LoginTest {
 
         mockMvc.perform(post("/login").param("username", EMAIL).param("password", PASSWORD))
                 .andExpect(unauthenticated())
-                .andExpect(status().isForbidden());      // 403
+                .andExpect(status().isForbidden());
+    }
+    @Test
+    @DisplayName("DB 오류로 로그인하지 못하면 비밀번호 오류가 아니라 서버 오류로 응답")
+    void login_serverError() throws Exception {
+        given(repository.findByEmail(cipher.encryptDeterministic(EMAIL)))
+                .willThrow(new DataAccessResourceFailureException("db down"));
+
+        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false));
     }
 
 
