@@ -21,7 +21,7 @@ public class Organization {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "organization_id", nullable = false)
-	private Integer organizationId;
+	private Long organizationId;
 
 	@Column(name = "name", nullable = false, unique = true, length = 100)
 	private String name;
@@ -36,11 +36,19 @@ public class Organization {
 	private Instant createdAt;
 
 	@Column(name = "super_admin_id")
-	private Integer superAdminId;
+	private Long superAdminId;
 
-	public Organization(String name, String password, Instant createdAt) {
+	public Organization(String name, String password, Instant createdAt, Long superAdminId) {
 		this.name = name;
 		this.password = password;
 		this.createdAt = createdAt;
+		this.superAdminId = superAdminId;
 	}
+
+	// 토큰에서 받은 관리자 id를 넣을 때 사용
+	// public Organization(String name, String password, Instant createdAt, Integer
+	// superAdminId) {
+	// this(name, password, createdAt);
+	// this.superAdminId = superAdminId;
+	// }
 }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import com.kyobo.backend.api.organization.OrganizationRepository;
 
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
@@ -15,6 +16,9 @@ class ApiApplicationTests {
 
 	@MockitoBean
 	OrganizationRepository organizationRepository;
+
+	@MockitoBean
+	OrganizationAdminRepository organizationAdminRepository;
 
 	@Test
 	void contextLoads() {

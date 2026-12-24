@@ -39,9 +39,9 @@ class OrganizationControllerTest {
 
 	@Test
 	void create_returnsOrganizationId() throws Exception {
-		Organization organization = new Organization("교보", "password1", Instant.now());
-		ReflectionTestUtils.setField(organization, "organizationId", 7);
-		when(organizationService.create("교보", "Password1!")).thenReturn(organization);
+		Organization organization = new Organization("교보", "password1", Instant.now(), 1L);
+		ReflectionTestUtils.setField(organization, "organizationId", 7L);
+		when(organizationService.create("교보", "Password1!", 1L)).thenReturn(organization);
 
 		mockMvc.perform(post("/organizations")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -50,7 +50,7 @@ class OrganizationControllerTest {
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.organizationId").value(7))
 				.andExpect(jsonPath("$.data.name").value("교보"));
-		verify(organizationService).create("교보", "Password1!");
+		verify(organizationService).create("교보", "Password1!", 1L);
 	}
 
 	@Test
@@ -85,7 +85,7 @@ class OrganizationControllerTest {
 
 	@Test
 	void create_returnsConflictWhenNameTaken() throws Exception {
-		when(organizationService.create("교보", "Password1!"))
+		when(organizationService.create("교보", "Password1!", 1L))
 				.thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다"));
 
 		mockMvc.perform(post("/organizations")
