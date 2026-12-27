@@ -1,11 +1,14 @@
 package com.kyobo.backend.auth.verification;
 
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -112,4 +115,26 @@ class EmailVerificationControllerTest {
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("인증 코드가 유효하지 않습니다"));
 	}
+    @Test
+    void verify_savesNormalizedEmailInSession() throws Exception {
+        given(emailVerificationService.verifyCode("User@Example.com", "123456"))
+                .willReturn("user@example.com");
+
+        mockMvc.perform(post("/email-verifications/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"User@Example.com\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(request().sessionAttribute(EmailVerificationController.VERIFIED_EMAIL, "user@example.com"));
+    }
+    @Test
+    void verify_doesNotSaveEmailWhenCodeInvalid() throws Exception {
+        given(emailVerificationService.verifyCode("user@example.com", "000000"))
+                .willThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "인증 코드가 유효하지 않습니다"));
+
+        mockMvc.perform(post("/email-verifications/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"user@example.com\",\"code\":\"000000\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(request().sessionAttributeDoesNotExist(EmailVerificationController.VERIFIED_EMAIL));
+    }
 }
