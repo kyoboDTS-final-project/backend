@@ -72,7 +72,7 @@ class LoginTest {
     void login_success() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }
@@ -82,7 +82,7 @@ class LoginTest {
     void login_wrongPassword() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(EMAIL).password("wrong"))
+        mockMvc.perform(formLogin().user("email",EMAIL).password("wrong"))
                 .andExpect(unauthenticated())
                 .andExpect(status().isUnauthorized());   // 401
     }
@@ -92,7 +92,7 @@ class LoginTest {
     void login_emailNotVerified() throws Exception {
         givenAccount(null);   // 인증 시각이 없는 계정
 
-        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
                 .andExpect(unauthenticated())
                 .andExpect(status().isUnauthorized());
     }
@@ -102,7 +102,7 @@ class LoginTest {
     void login_unknownEmail() throws Exception {
         given(repository.findByEmail(cipher.encryptDeterministic("none@test.com"))).willReturn(Optional.empty());
 
-        mockMvc.perform(formLogin().user("none@test.com").password(PASSWORD))
+        mockMvc.perform(formLogin().user("email","none@test.com").password(PASSWORD))
                 .andExpect(unauthenticated())
                 .andExpect(status().isUnauthorized());
     }
@@ -112,7 +112,7 @@ class LoginTest {
     void login_normalizesEmail() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(" Admin@Test.com ").password(PASSWORD))
+        mockMvc.perform(formLogin().user("email"," Admin@Test.com ").password(PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
     }
@@ -131,7 +131,7 @@ class LoginTest {
         givenAccount(Instant.now());
 
 
-        mockMvc.perform(post("/login").param("username", EMAIL).param("password", PASSWORD))
+        mockMvc.perform(post("/login").param("email", EMAIL).param("password", PASSWORD))
                 .andExpect(unauthenticated())
                 .andExpect(status().isForbidden());
     }
@@ -141,7 +141,7 @@ class LoginTest {
         given(repository.findByEmail(cipher.encryptDeterministic(EMAIL)))
                 .willThrow(new DataAccessResourceFailureException("db down"));
 
-        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.success").value(false));
     }

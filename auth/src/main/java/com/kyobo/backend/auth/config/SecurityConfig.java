@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginProcessingUrl("/login")
+                        .usernameParameter("email")
                         .successHandler(handler::onSuccess)
                         .failureHandler(handler::onFailure))
                 .exceptionHandling(ex -> ex
