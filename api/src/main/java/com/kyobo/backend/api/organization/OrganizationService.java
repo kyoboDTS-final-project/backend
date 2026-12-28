@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,16 +17,16 @@ public class OrganizationService {
 
 	private final OrganizationRepository repository;
 	private final OrganizationAdminRepository organizationAdminRepository;
+	private final PasswordEncoder passwordEncoder;
 
-	// TODO: encrypt password
 	// TODO: admin id — 토큰의 admin_id 또는 sub를 super_admin_id에 넣는다.
 	@Transactional
 	public Organization create(String name, String password, Long adminId) {
 		String trimmedName = name.trim();
 
 		try {
-			// String passwordHash = encoder.encode(password);
-			Organization organization = repository.save(new Organization(trimmedName, password, Instant.now(), adminId));
+			Organization organization = repository
+					.save(new Organization(trimmedName, passwordEncoder.encode(password), Instant.now(), adminId));
 			organizationAdminRepository.save(new OrganizationAdmin(organization.getOrganizationId(), adminId));
 			return organization;
 		} catch (DataIntegrityViolationException ex) {
