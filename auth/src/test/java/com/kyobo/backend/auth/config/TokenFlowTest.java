@@ -171,7 +171,7 @@ class TokenFlowTest {
     }
 
     private MockHttpSession login() throws Exception {
-        return (MockHttpSession) mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+        return (MockHttpSession) mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
                 .andReturn().getRequest().getSession();
     }
 
