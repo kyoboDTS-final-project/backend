@@ -33,12 +33,18 @@ public class ApiSecurityConfig {
 	@Order(0)
 	SecurityFilterChain organizationSecurityFilterChain(
 			HttpSecurity http,
-			JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
+			JwtAuthenticationConverter jwtAuthenticationConverter,
+			JwtAuthResponseHandler jwtAuthResponseHandler) throws Exception {
 		http.securityMatcher("/organizations/**")
 				.cors(Customizer.withDefaults())
 				.csrf(csrf -> csrf.disable())
-				.oauth2ResourceServer(
-						oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter)))
+				.exceptionHandling(ex -> ex
+						.authenticationEntryPoint(jwtAuthResponseHandler::onUnauthenticated)
+						.accessDeniedHandler(jwtAuthResponseHandler::onDenied))
+				.oauth2ResourceServer(oauth2 -> oauth2
+						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+						.authenticationEntryPoint(jwtAuthResponseHandler::onUnauthenticated)
+						.accessDeniedHandler(jwtAuthResponseHandler::onDenied))
 				.authorizeHttpRequests(auth -> auth.anyRequest().hasRole("ADMIN"));
 		return http.build();
 	}
