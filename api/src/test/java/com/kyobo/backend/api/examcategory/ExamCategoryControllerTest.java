@@ -1,0 +1,146 @@
+package com.kyobo.backend.api.examcategory;
+
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.kyobo.backend.common.response.ApiExceptionHandler;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.server.ResponseStatusException;
+
+class ExamCategoryControllerTest {
+
+	private ExamCategoryService examCategoryService;
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		examCategoryService = mock(ExamCategoryService.class);
+		mockMvc = MockMvcBuilders.standaloneSetup(new ExamCategoryController(examCategoryService))
+				.setControllerAdvice(new ApiExceptionHandler())
+				.build();
+	}
+
+	@Test
+	void create_returnsCreatedIdAndName() throws Exception {
+		when(examCategoryService.create(3L, "정보처리기사")).thenReturn(category(7L, "정보처리기사"));
+
+		create("{\"orgId\":3,\"name\":\"정보처리기사\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.id").value(7))
+				.andExpect(jsonPath("$.data.name").value("정보처리기사"));
+		verify(examCategoryService).create(3L, "정보처리기사");
+	}
+
+	@Test
+	void create_stripsName() throws Exception {
+		when(examCategoryService.create(3L, "정보처리기사")).thenReturn(category(7L, "정보처리기사"));
+
+		create("{\"orgId\":3,\"name\":\"  정보처리기사  \"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.name").value("정보처리기사"));
+		verify(examCategoryService).create(3L, "정보처리기사");
+	}
+
+	@Test
+	void create_acceptsNameOf100Characters() throws Exception {
+		String name = "가".repeat(100);
+		when(examCategoryService.create(3L, name)).thenReturn(category(7L, name));
+
+		create("{\"orgId\":3,\"name\":\"" + name + "\"}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.name").value(name));
+	}
+
+	@Test
+	void create_rejectsNameOf101Characters() throws Exception {
+		expectBadRequest(create("{\"orgId\":3,\"name\":\"" + "가".repeat(101) + "\"}"),
+				"시험 분류명은 100자 이하여야 합니다.");
+	}
+
+	@Test
+	void create_rejectsMissingName() throws Exception {
+		expectBadRequest(create("{\"orgId\":3}"), "시험 분류명을 입력해 주세요.");
+	}
+
+	@Test
+	void create_rejectsBlankName() throws Exception {
+		expectBadRequest(create("{\"orgId\":3,\"name\":\"   \"}"), "시험 분류명을 입력해 주세요.");
+	}
+
+	@Test
+	void create_rejectsMissingOrgId() throws Exception {
+		expectBadRequest(create("{\"name\":\"정보처리기사\"}"), "조직 번호를 입력해 주세요.");
+	}
+
+	@Test
+	void rename_returnsIdAndNewName() throws Exception {
+		when(examCategoryService.rename(3L, 7L, "새 이름")).thenReturn(category(7L, "새 이름"));
+
+		mockMvc.perform(patch("/exam-categories")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"orgId\":3,\"id\":7,\"name\":\"새 이름\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data.id").value(7))
+				.andExpect(jsonPath("$.data.name").value("새 이름"));
+		verify(examCategoryService).rename(3L, 7L, "새 이름");
+	}
+
+	@Test
+	void delete_returnsNullData() throws Exception {
+		mockMvc.perform(delete("/exam-categories").param("id", "7"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data").value(nullValue()));
+		verify(examCategoryService).delete(7L);
+	}
+
+	@Test
+	void delete_returnsNotFoundWhenAlreadyDeleted() throws Exception {
+		doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."))
+				.when(examCategoryService).delete(7L);
+
+		mockMvc.perform(delete("/exam-categories").param("id", "7"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
+				.andExpect(jsonPath("$.message").value("시험 분류를 찾을 수 없습니다."));
+	}
+
+	private ResultActions create(String body) throws Exception {
+		return mockMvc.perform(post("/exam-categories")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content(body));
+	}
+
+	private void expectBadRequest(ResultActions result, String message) throws Exception {
+		result.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value(message));
+		verifyNoInteractions(examCategoryService);
+	}
+
+	private static ExamCategory category(Long id, String name) {
+		ExamCategory category = new ExamCategory(3L, name);
+		ReflectionTestUtils.setField(category, "id", id);
+		return category;
+	}
+}
