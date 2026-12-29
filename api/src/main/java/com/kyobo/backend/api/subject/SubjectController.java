@@ -2,15 +2,15 @@ package com.kyobo.backend.api.subject;
 
 import com.kyobo.backend.common.response.ApiSuccess;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/organizations/{orgId}/exam-categories/{examCategoryId}/subjects")
+@RequestMapping("/subjects")
 public class SubjectController {
 
     private final SubjectService subjectService;
@@ -21,41 +21,46 @@ public class SubjectController {
 
     @RequestMapping(method = RequestMethod.POST)
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiSuccess<CreateSubjectResponse> create(
-            @PathVariable("orgId") Long orgId,
-            @PathVariable("examCategoryId") Long examCategoryId,
-            @RequestBody CreateSubjectRequest request
-    ) {
+    public ApiSuccess<CreateSubjectResponse> create(@RequestBody CreateSubjectRequest request) {
+        if (request.orgId() == null) {
+            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
+        }
+        if (request.examCategoryId() == null) {
+            throw new IllegalArgumentException("시험 분류 번호를 입력해 주세요.");
+        }
+
         String name = validateName(request.name());
 
         if (request.displayOrder() == null) {
             throw new IllegalArgumentException("표시 순서를 입력해 주세요.");
         }
 
-        Subject saved = subjectService.create(orgId, examCategoryId, name, request.displayOrder());
+        Subject saved = subjectService.create(request.orgId(), request.examCategoryId(), name, request.displayOrder());
         return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), name, request.displayOrder()));
     }
 
-    @RequestMapping(path = "/{subjectId}", method = RequestMethod.PATCH)
-    public ApiSuccess<RenameSubjectResponse> rename(
-            @PathVariable("orgId") Long orgId,
-            @PathVariable("examCategoryId") Long examCategoryId,
-            @PathVariable("subjectId") Long subjectId,
-            @RequestBody RenameSubjectRequest request
-    ) {
+    @RequestMapping(method = RequestMethod.PATCH)
+    public ApiSuccess<RenameSubjectResponse> rename(@RequestBody RenameSubjectRequest request) {
+        if (request.orgId() == null) {
+            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
+        }
+        if (request.examCategoryId() == null) {
+            throw new IllegalArgumentException("시험 분류 번호를 입력해 주세요.");
+        }
+        if (request.id() == null) {
+            throw new IllegalArgumentException("세부 과목 번호를 입력해 주세요.");
+        }
+
         String newName = validateName(request.name());
-        Subject renamed = subjectService.rename(orgId, examCategoryId, subjectId, newName);
+        Subject renamed = subjectService.rename(request.orgId(), request.examCategoryId(), request.id(), newName);
         return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), newName));
     }
 
-    @RequestMapping(path = "/{subjectId}", method = RequestMethod.DELETE)
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(
-            @PathVariable("orgId") Long orgId,
-            @PathVariable("examCategoryId") Long examCategoryId,
-            @PathVariable("subjectId") Long subjectId
-    ) {
-        subjectService.delete(orgId, examCategoryId, subjectId);
+    @RequestMapping(method = RequestMethod.DELETE)
+    @ResponseStatus(HttpStatus.OK)
+    public ApiSuccess<Void> delete(@RequestParam("id") Long subjectId) {
+        subjectService.delete(subjectId);
+        return ApiSuccess.ok();
     }
 
     private String validateName(String requestedName) {
@@ -71,13 +76,13 @@ public class SubjectController {
         return name;
     }
 
-    public record CreateSubjectRequest(String name, Short displayOrder) {
+    public record CreateSubjectRequest(Long orgId, Long examCategoryId, String name, Short displayOrder) {
     }
 
     public record CreateSubjectResponse(Long id, String name, short displayOrder) {
     }
 
-    public record RenameSubjectRequest(String name) {
+    public record RenameSubjectRequest(Long orgId, Long examCategoryId, Long id, String name) {
     }
 
     public record RenameSubjectResponse(Long id, String name) {

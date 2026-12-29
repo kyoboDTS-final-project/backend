@@ -45,6 +45,10 @@ public class Subject {
         return id;
     }
 
+    public Long getExamCategoryId() {
+        return examCategoryId;
+    }
+
     public void rename(String newName) {
         this.name = newName;
     }

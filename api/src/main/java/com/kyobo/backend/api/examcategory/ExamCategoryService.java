@@ -30,9 +30,9 @@ public class ExamCategoryService {
         return category;
     }
     @Transactional
-    public void delete(Long orgId, Long examCategoryId) {
+    public void delete(Long examCategoryId) {
         ExamCategory category = examCategoryRepository
-                .findByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)
+                .findByIdAndDeletedFalse(examCategoryId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."));
 

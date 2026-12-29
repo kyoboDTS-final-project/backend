@@ -45,15 +45,15 @@ public class SubjectService {
     }
 
     @Transactional
-    public void delete(Long orgId, Long examCategoryId, Long subjectId) {
-        if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
-        }
-
+    public void delete(Long subjectId) {
         Subject subject = subjectRepository
-                .findByIdAndExamCategoryIdAndDeletedFalse(subjectId, examCategoryId)
+                .findByIdAndDeletedFalse(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "세부 과목을 찾을 수 없습니다."));
+
+        if (examCategoryRepository.findByIdAndDeletedFalse(subject.getExamCategoryId()).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
+        }
 
         subject.markDeleted();
     }
