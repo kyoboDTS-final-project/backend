@@ -25,7 +25,10 @@ import java.util.UUID;
 public class SecurityConfig {
     @Bean
     @Order(1)
-    SecurityFilterChain authorizationServerChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain authorizationServerChain(
+            HttpSecurity http,
+            @Value("${app.oauth2.web.frontend-login-uri}") String frontendLoginUri)
+            throws Exception {
         http
                 .oauth2AuthorizationServer(server ->{
                     http.securityMatcher(server.getEndpointsMatcher());
@@ -33,22 +36,30 @@ public class SecurityConfig {
                 })
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth ->auth
-                        .anyRequest()
-                        .authenticated())
+                        .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
-                        new LoginUrlAuthenticationEntryPoint("/login"),
+                        new LoginUrlAuthenticationEntryPoint(frontendLoginUri),
                         new MediaTypeRequestMatcher(MediaType.TEXT_HTML)));
         return http.build();
     }
 
     @Bean
     @Order(2)
-    SecurityFilterChain loginChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain loginChain(HttpSecurity http, LoginResponseHandler handler) throws Exception {
         http
+                .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth ->auth
-                        .anyRequest()
-                        .authenticated())
-                .formLogin(Customizer.withDefaults());
+                        .requestMatchers("/csrf","/error").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(form -> form
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .successHandler(handler::onSuccess)
+                        .failureHandler(handler::onFailure))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(handler::onUnauthenticated)
+                        .accessDeniedHandler(handler::onDenied));
+
         return http.build();
     }
     @Bean
@@ -57,9 +68,9 @@ public class SecurityConfig {
     }
     @Bean
     RegisteredClientRepository clients(
-            // properties에서 값을 찾아 변수에 넣어준다
             @Value("${app.oauth2.web.redirect-uri}") String redirectUri,
             @Value("${app.oauth2.web.post-logout-redirect-uri}") String postLogoutRedirectUri) {
+
         RegisteredClient web = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("web")
                 .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
