@@ -43,4 +43,9 @@ public class Organization {
 		this.password = password;
 		this.createdAt = createdAt;
 	}
+
+	public Organization(String name, String password, Instant createdAt, Integer superAdminId) {
+		this(name, password, createdAt);
+		this.superAdminId = superAdminId;
+	}
 }

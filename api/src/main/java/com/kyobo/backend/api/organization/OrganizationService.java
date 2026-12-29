@@ -31,38 +31,36 @@ public class OrganizationService {
 				.toList();
 	}
 
-	// TODO: encrypt password
-	// TODO: admin id
-	public Organization create(String name, String password) {
+	@Transactional
+	public Organization create(String name, String password, Long adminId) {
 		String trimmedName = name.trim();
 
 		try {
-			return repository.save(new Organization(trimmedName, password, Instant.now()));
+			Organization organization = repository.save(new Organization(
+					trimmedName, passwordEncoder.encode(password), Instant.now(), Math.toIntExact(adminId)));
+			organizationAdminRepository.save(new OrganizationAdmin(
+					organization.getOrganizationId(), adminId, Instant.now()));
+			return organization;
 		} catch (DataIntegrityViolationException ex) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다");
 		}
 	}
 
-	// TODO: encrypt password
 	public void checkPassword(Integer organizationId, String password) {
 		Organization organization = repository.findById(organizationId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 조직입니다"));
 
-		// if (!passwordEncoder.matches(password, organization.getPassword())) {
-		if (!password.equals(organization.getPassword())) {
+		if (!passwordEncoder.matches(password, organization.getPassword())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 일치하지 않습니다");
 		}
 	}
 
-	// TODO: encrypt password
 	@Transactional
 	public void updatePassword(Integer organizationId, String password) {
 		if (!repository.existsById(organizationId)) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 조직입니다");
 		}
 
-		// String passwordHash = passwordEncoder.encode(password);
-		String passwordHash = password;
-		repository.updatePassword(organizationId, passwordHash, Instant.now());
+		repository.updatePassword(organizationId, passwordEncoder.encode(password), Instant.now());
 	}
 }

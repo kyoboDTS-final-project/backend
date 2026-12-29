@@ -60,31 +60,33 @@ class OrganizationServiceTest {
 	}
 
 	@Test
-	void create_savesTrimmedNameAndReturnsGeneratedId() {
+	void create_savesTrimmedNameAndAdminRelation() {
+		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
 			Organization organization = invocation.getArgument(0);
 			ReflectionTestUtils.setField(organization, "organizationId", 7);
 			return organization;
 		});
 
-		Organization created = service.create("  교보  ", "password1");
+		Organization created = service.create("  교보  ", "password1", 3L);
 
 		assertThat(created.getOrganizationId()).isEqualTo(7);
 		assertThat(created.getName()).isEqualTo("교보");
-		assertThat(created.getPassword()).isEqualTo("password1");
-		assertThat(created.getSuperAdminId()).isNull();
-		assertThat(created.getCreatedAt()).isBeforeOrEqualTo(Instant.now());
+		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
+		assertThat(created.getSuperAdminId()).isEqualTo(3);
 
-		ArgumentCaptor<Organization> captor = ArgumentCaptor.forClass(Organization.class);
-		verify(repository).save(captor.capture());
-		assertThat(captor.getValue().getName()).isEqualTo("교보");
+		ArgumentCaptor<OrganizationAdmin> relation = ArgumentCaptor.forClass(OrganizationAdmin.class);
+		verify(organizationAdminRepository).save(relation.capture());
+		assertThat(relation.getValue().getOrganizationId()).isEqualTo(7);
+		assertThat(relation.getValue().getAdminId()).isEqualTo(3L);
 	}
 
 	@Test
 	void create_mapsUniqueViolationToConflict() {
+		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
-		assertThatThrownBy(() -> service.create("교보", "password1"))
+		assertThatThrownBy(() -> service.create("교보", "password1", 3L))
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
 				.isEqualTo(HttpStatus.CONFLICT);
