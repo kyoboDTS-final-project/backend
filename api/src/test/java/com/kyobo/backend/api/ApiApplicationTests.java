@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import com.kyobo.backend.api.organization.OrganizationRepository;
 
@@ -19,6 +21,8 @@ class ApiApplicationTests {
 
 	@MockitoBean
 	OrganizationAdminRepository organizationAdminRepository;
+	@MockitoBean
+	JwtDecoder jwtDecoder;
 
 	@Test
 	void contextLoads() {

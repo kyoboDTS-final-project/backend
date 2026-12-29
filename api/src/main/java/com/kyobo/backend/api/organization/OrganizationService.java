@@ -19,7 +19,6 @@ public class OrganizationService {
 	private final OrganizationAdminRepository organizationAdminRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	// TODO: admin id — 토큰의 admin_id 또는 sub를 super_admin_id에 넣는다.
 	@Transactional
 	public Organization create(String name, String password, Long adminId) {
 		String trimmedName = name.trim();
