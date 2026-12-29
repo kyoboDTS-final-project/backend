@@ -47,10 +47,12 @@ public class EmailVerificationService {
 				() -> repository.deleteById(emailKey));
 	}
 
-	public void verifyCode(String rawEmail, String code) {
-		String emailKey = cipher.encryptDeterministic(normalize(rawEmail));
+	public String verifyCode(String rawEmail, String code) {
+        String email = normalize(rawEmail);
+		String emailKey = cipher.encryptDeterministic(email);
 
-		EmailVerification stored = repository.findById(emailKey).orElseThrow(this::invalidCode);
+		EmailVerification stored =
+                repository.findById(emailKey).orElseThrow(this::invalidCode);
 		if (!stored.getExpiresAt().isAfter(Instant.now())) {
 			repository.delete(stored);
 			throw invalidCode();
@@ -59,6 +61,7 @@ public class EmailVerificationService {
 			throw invalidCode();
 		}
 		repository.delete(stored);
+        return email;
 	}
 
 	private static String generateRandomCode() {
