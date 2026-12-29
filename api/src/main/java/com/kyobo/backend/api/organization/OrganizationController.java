@@ -25,34 +25,29 @@ public class OrganizationController {
 
 	@GetMapping
 	public ApiSuccess<List<CreateOrganizationResponse>> findAll(@AuthenticationPrincipal Jwt jwt) {
-		return ApiSuccess.of(organizationService.findAll(AdminIds.requireAdminId(jwt)));
+		Long adminId = jwt.getClaim("admin_id");
+		return ApiSuccess.of(organizationService.findAll(adminId));
 	}
 
 	@PostMapping
 	public ApiSuccess<CreateOrganizationResponse> create(
 			@Valid @RequestBody CreateOrganizationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		Organization organization = organizationService.create(
-				request.name(), request.password(), AdminIds.requireAdminId(jwt));
+		Long adminId = jwt.getClaim("admin_id");
+		Organization organization = organizationService.create(request.name(), request.password(), adminId);
 		return ApiSuccess.of(new CreateOrganizationResponse(
 				organization.getOrganizationId(),
 				organization.getName()));
 	}
 
 	@PostMapping("/check-password")
-	public ApiSuccess<Void> checkPassword(
-			@Valid @RequestBody CheckOrganizationPWRequest request,
-			@AuthenticationPrincipal Jwt jwt) {
-		AdminIds.requireAdminId(jwt);
+	public ApiSuccess<Void> checkPassword(@Valid @RequestBody CheckOrganizationPWRequest request) {
 		organizationService.checkPassword(request.organizationId(), request.password());
 		return ApiSuccess.ok();
 	}
 
 	@PatchMapping("/password")
-	public ApiSuccess<Void> updatePassword(
-			@Valid @RequestBody UpdateOrganizationPWRequest request,
-			@AuthenticationPrincipal Jwt jwt) {
-		AdminIds.requireAdminId(jwt);
+	public ApiSuccess<Void> updatePassword(@Valid @RequestBody UpdateOrganizationPWRequest request) {
 		organizationService.updatePassword(request.organizationId(), request.password());
 		return ApiSuccess.ok();
 	}
