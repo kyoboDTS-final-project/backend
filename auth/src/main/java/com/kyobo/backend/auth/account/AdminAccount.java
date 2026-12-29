@@ -26,4 +26,13 @@ public class AdminAccount {
     private Instant passwordChangedAt;
     @Column(nullable = false)
     private Instant createdAt;
+
+    public AdminAccount(String encryptedEmail, String passwordHash, Instant now) {
+        this.email = encryptedEmail;
+        this.password = passwordHash;
+        this.emailVerifiedAt = now;
+        this.passwordChangedAt = now;
+        this.createdAt = now;
+
+    }
 }
