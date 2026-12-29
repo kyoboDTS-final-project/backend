@@ -23,7 +23,7 @@ public class OrganizationController {
 	public ApiSuccess<CreateOrganizationResponse> create(
 			@Valid @RequestBody CreateOrganizationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		Long adminId = AdminIds.requireAdminId(jwt);
+		Long adminId = jwt.getClaim("admin_id");
 		Organization organization = organizationService.create(request.name(), request.password(), adminId);
 		return ApiSuccess.of(new CreateOrganizationResponse(
 				organization.getOrganizationId(),
