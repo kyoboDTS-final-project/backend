@@ -6,7 +6,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.kyobo.backend.auth.verification.EmailVerificationRepository;
 import com.kyobo.backend.common.crypto.AesGcmCipher;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -49,6 +53,9 @@ class LoginTest {
     AdminAccountRepository repository;
 
     @MockitoBean
+    AdminRepository adminRepository;
+
+    @MockitoBean
     EmailVerificationRepository emailVerificationRepository;
 
     MockMvc mockMvc;
@@ -56,7 +63,7 @@ class LoginTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
-                .apply(springSecurity())
+                .apply(springSecurity())   // 보안 설정 테스트에 적용
                 .build();
     }
 
@@ -65,8 +72,9 @@ class LoginTest {
     void login_success() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
-                .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 
     @Test
@@ -74,19 +82,19 @@ class LoginTest {
     void login_wrongPassword() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(EMAIL).password("wrong"))
+        mockMvc.perform(formLogin().user("email",EMAIL).password("wrong"))
                 .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(status().isUnauthorized());   // 401
     }
 
     @Test
     @DisplayName("이메일 인증 전이면 비밀번호가 맞아도 로그인에 실패")
     void login_emailNotVerified() throws Exception {
-        givenAccount(null);
+        givenAccount(null);   // 인증 시각이 없는 계정
 
-        mockMvc.perform(formLogin().user(EMAIL).password(PASSWORD))
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
                 .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -94,9 +102,9 @@ class LoginTest {
     void login_unknownEmail() throws Exception {
         given(repository.findByEmail(cipher.encryptDeterministic("none@test.com"))).willReturn(Optional.empty());
 
-        mockMvc.perform(formLogin().user("none@test.com").password(PASSWORD))
+        mockMvc.perform(formLogin().user("email","none@test.com").password(PASSWORD))
                 .andExpect(unauthenticated())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -104,9 +112,40 @@ class LoginTest {
     void login_normalizesEmail() throws Exception {
         givenAccount(Instant.now());
 
-        mockMvc.perform(formLogin().user(" Admin@Test.com ").password(PASSWORD))
+        mockMvc.perform(formLogin().user("email"," Admin@Test.com ").password(PASSWORD))
+                .andExpect(status().isOk())
                 .andExpect(authenticated().withUsername(ACCOUNT_ID.toString()));
     }
+
+    @Test
+    @DisplayName("로그인하지 않아도 CSRF 토큰을 받을 수 있다")
+    void csrf_withoutLogin() throws Exception {
+        mockMvc.perform(get("/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("CSRF 토큰 없이 로그인하면 비밀번호가 맞아도 실패")
+    void login_withoutCsrf() throws Exception {
+        givenAccount(Instant.now());
+
+
+        mockMvc.perform(post("/login").param("email", EMAIL).param("password", PASSWORD))
+                .andExpect(unauthenticated())
+                .andExpect(status().isForbidden());
+    }
+    @Test
+    @DisplayName("DB 오류로 로그인하지 못하면 비밀번호 오류가 아니라 서버 오류로 응답")
+    void login_serverError() throws Exception {
+        given(repository.findByEmail(cipher.encryptDeterministic(EMAIL)))
+                .willThrow(new DataAccessResourceFailureException("db down"));
+
+        mockMvc.perform(formLogin().user("email",EMAIL).password(PASSWORD))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
 
     private void givenAccount(Instant emailVerifiedAt) {
         AdminAccount account = mock(AdminAccount.class);
