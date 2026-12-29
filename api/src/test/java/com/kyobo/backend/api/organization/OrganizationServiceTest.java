@@ -36,18 +36,19 @@ class OrganizationServiceTest {
 
 	@Test
 	void create_savesTrimmedNameAndReturnsGeneratedId() {
+		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
 			Organization organization = invocation.getArgument(0);
 			ReflectionTestUtils.setField(organization, "organizationId", 7);
 			return organization;
 		});
 
-		Organization created = service.create("  교보  ", "password1");
+		Organization created = service.create("  교보  ", "password1", 3);
 
 		assertThat(created.getOrganizationId()).isEqualTo(7);
 		assertThat(created.getName()).isEqualTo("교보");
-		assertThat(created.getPassword()).isEqualTo("password1");
-		assertThat(created.getSuperAdminId()).isNull();
+		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
+		assertThat(created.getSuperAdminId()).isEqualTo(3);
 		assertThat(created.getCreatedAt()).isBeforeOrEqualTo(Instant.now());
 
 		ArgumentCaptor<Organization> captor = ArgumentCaptor.forClass(Organization.class);
@@ -57,11 +58,32 @@ class OrganizationServiceTest {
 
 	@Test
 	void create_mapsUniqueViolationToConflict() {
+		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
-		assertThatThrownBy(() -> service.create("교보", "password1"))
+		assertThatThrownBy(() -> service.create("교보", "password1", 3))
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
 				.isEqualTo(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void checkPassword_matchesEncodedPassword() {
+		Organization organization = new Organization("교보", "{bcrypt}hash", Instant.now(), 3);
+		when(repository.findById(7)).thenReturn(java.util.Optional.of(organization));
+		when(passwordEncoder.matches("Password1!", "{bcrypt}hash")).thenReturn(true);
+
+		service.checkPassword(7, "Password1!");
+	}
+
+	@Test
+	void updatePassword_encodesNewPassword() {
+		when(repository.existsById(7)).thenReturn(true);
+		when(passwordEncoder.encode("Password2!")).thenReturn("{bcrypt}new");
+
+		service.updatePassword(7, "Password2!");
+
+		verify(repository).updatePassword(org.mockito.ArgumentMatchers.eq(7),
+				org.mockito.ArgumentMatchers.eq("{bcrypt}new"), any());
 	}
 }
