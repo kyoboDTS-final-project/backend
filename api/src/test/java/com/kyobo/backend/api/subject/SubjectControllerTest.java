@@ -185,6 +185,16 @@ class SubjectControllerTest {
 		verifyNoInteractions(subjectService);
 	}
 
+	@Test
+	void delete_returnsBadRequestWhenIdIsNotANumber() throws Exception {
+		mockMvc.perform(delete("/subjects").param("orgId", "3").param("id", "abc"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(subjectService);
+	}
+
 	private ResultActions create(String body) throws Exception {
 		return mockMvc.perform(post("/subjects")
 				.contentType(MediaType.APPLICATION_JSON)

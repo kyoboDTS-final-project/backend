@@ -169,6 +169,16 @@ class ExamCategoryControllerTest {
 		verifyNoInteractions(examCategoryService);
 	}
 
+	@Test
+	void delete_returnsBadRequestWhenIdIsNotANumber() throws Exception {
+		mockMvc.perform(delete("/exam-categories").param("orgId", "1").param("id", "abc"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(examCategoryService);
+	}
+
 	private ResultActions create(String body) throws Exception {
 		return mockMvc.perform(post("/exam-categories")
 				.contentType(MediaType.APPLICATION_JSON)
