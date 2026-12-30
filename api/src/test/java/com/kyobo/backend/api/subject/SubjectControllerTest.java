@@ -13,14 +13,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.kyobo.backend.common.response.ApiExceptionHandler;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.server.ResponseStatusException;
 
 class SubjectControllerTest {
@@ -31,14 +40,18 @@ class SubjectControllerTest {
 	@BeforeEach
 	void setUp() {
 		subjectService = mock(SubjectService.class);
+		LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+		validator.afterPropertiesSet();
 		mockMvc = MockMvcBuilders.standaloneSetup(new SubjectController(subjectService))
 				.setControllerAdvice(new ApiExceptionHandler())
+				.setValidator(validator)
+				.setCustomArgumentResolvers(jwtResolver(adminJwt(1L)))
 				.build();
 	}
 
 	@Test
 	void create_returnsCreatedIdNameAndDisplayOrder() throws Exception {
-		when(subjectService.create(3L, 7L, "데이터베이스", (short) 2)).thenReturn(subject(11L, "데이터베이스"));
+		when(subjectService.create(3L, 7L, "데이터베이스", (short) 2, 1L)).thenReturn(subject(11L, "데이터베이스"));
 
 		create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":2}")
 				.andExpect(status().isCreated())
@@ -46,13 +59,23 @@ class SubjectControllerTest {
 				.andExpect(jsonPath("$.data.id").value(11))
 				.andExpect(jsonPath("$.data.name").value("데이터베이스"))
 				.andExpect(jsonPath("$.data.displayOrder").value(2));
-		verify(subjectService).create(3L, 7L, "데이터베이스", (short) 2);
+		verify(subjectService).create(3L, 7L, "데이터베이스", (short) 2, 1L);
+	}
+
+	@Test
+	void create_stripsName() throws Exception {
+		when(subjectService.create(3L, 7L, "데이터베이스", (short) 2, 1L)).thenReturn(subject(11L, "데이터베이스"));
+
+		create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"  데이터베이스  \",\"displayOrder\":2}")
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.data.name").value("데이터베이스"));
+		verify(subjectService).create(3L, 7L, "데이터베이스", (short) 2, 1L);
 	}
 
 	@Test
 	void create_acceptsNameOf100Characters() throws Exception {
 		String name = "가".repeat(100);
-		when(subjectService.create(3L, 7L, name, (short) 2)).thenReturn(subject(11L, name));
+		when(subjectService.create(3L, 7L, name, (short) 2, 1L)).thenReturn(subject(11L, name));
 
 		create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"" + name + "\",\"displayOrder\":2}")
 				.andExpect(status().isCreated())
@@ -91,7 +114,7 @@ class SubjectControllerTest {
 
 	@Test
 	void rename_returnsIdAndNewName() throws Exception {
-		when(subjectService.rename(3L, 7L, 11L, "새 이름")).thenReturn(subject(11L, "새 이름"));
+		when(subjectService.rename(3L, 7L, 11L, "새 이름", 1L)).thenReturn(subject(11L, "새 이름"));
 
 		mockMvc.perform(patch("/subjects")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -100,7 +123,7 @@ class SubjectControllerTest {
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.id").value(11))
 				.andExpect(jsonPath("$.data.name").value("새 이름"));
-		verify(subjectService).rename(3L, 7L, 11L, "새 이름");
+		verify(subjectService).rename(3L, 7L, 11L, "새 이름", 1L);
 	}
 
 	@Test
@@ -109,19 +132,41 @@ class SubjectControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data").value(nullValue()));
-		verify(subjectService).delete(11L);
+		verify(subjectService).delete(11L, 1L);
+	}
+
+	@Test
+	void create_returnsForbiddenWhenAdminNotInOrg() throws Exception {
+		when(subjectService.create(3L, 7L, "데이터베이스", (short) 2, 1L))
+				.thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "이 조직에 대한 권한이 없습니다"));
+
+		create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":2}")
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"))
+				.andExpect(jsonPath("$.message").value("이 조직에 대한 권한이 없습니다"));
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() throws Exception {
 		doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "세부 과목을 찾을 수 없습니다."))
-				.when(subjectService).delete(11L);
+				.when(subjectService).delete(11L, 1L);
 
 		mockMvc.perform(delete("/subjects").param("id", "11"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
 				.andExpect(jsonPath("$.message").value("세부 과목을 찾을 수 없습니다."));
+	}
+
+	@Test
+	void delete_returnsBadRequestWhenIdMissing() throws Exception {
+		mockMvc.perform(delete("/subjects"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(subjectService);
 	}
 
 	private ResultActions create(String body) throws Exception {
@@ -142,5 +187,32 @@ class SubjectControllerTest {
 		Subject subject = new Subject(7L, name, (short) 2);
 		ReflectionTestUtils.setField(subject, "id", id);
 		return subject;
+	}
+
+	private static Jwt adminJwt(long adminId) {
+		Instant now = Instant.now();
+		return Jwt.withTokenValue("test")
+				.header("alg", "none")
+				.subject("account")
+				.claim("admin_id", adminId)
+				.claim("roles", List.of("ROLE_ADMIN"))
+				.issuedAt(now)
+				.expiresAt(now.plusSeconds(300))
+				.build();
+	}
+
+	private static HandlerMethodArgumentResolver jwtResolver(Jwt jwt) {
+		return new HandlerMethodArgumentResolver() {
+			@Override
+			public boolean supportsParameter(MethodParameter parameter) {
+				return Jwt.class.equals(parameter.getParameterType());
+			}
+
+			@Override
+			public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
+					NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+				return jwt;
+			}
+		};
 	}
 }

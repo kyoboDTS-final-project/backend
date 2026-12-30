@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.kyobo.backend.api.examcategory.ExamCategory;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,16 +29,19 @@ class SubjectServiceTest {
 	private ExamCategoryRepository examCategoryRepository;
 	@Mock
 	private SubjectRepository subjectRepository;
+	@Mock
+	private OrganizationAdminRepository organizationAdminRepository;
 
 	private SubjectService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new SubjectService(examCategoryRepository, subjectRepository);
+		service = new SubjectService(examCategoryRepository, subjectRepository, organizationAdminRepository);
 	}
 
 	@Test
-	void create_savesNameAndDisplayOrder() {
+	void create_savesNameAndDisplayOrderWhenAdminBelongsToOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
 		when(subjectRepository.save(any(Subject.class))).thenAnswer(invocation -> {
 			Subject subject = invocation.getArgument(0);
@@ -45,58 +49,92 @@ class SubjectServiceTest {
 			return subject;
 		});
 
-		Subject created = service.create(3L, 7L, "데이터베이스", (short) 2);
+		Subject created = service.create(3L, 7L, "데이터베이스", (short) 2, 1L);
 
 		assertThat(created.getId()).isEqualTo(11L);
 		ArgumentCaptor<Subject> saved = ArgumentCaptor.forClass(Subject.class);
 		verify(subjectRepository).save(saved.capture());
 		assertThat(saved.getValue().getExamCategoryId()).isEqualTo(7L);
-		assertThat(saved.getValue()).hasFieldOrPropertyWithValue("name", "데이터베이스")
-				.hasFieldOrPropertyWithValue("displayOrder", (short) 2)
-				.hasFieldOrPropertyWithValue("deleted", false);
+		assertThat(saved.getValue().getName()).isEqualTo("데이터베이스");
+		assertThat(saved.getValue().getDisplayOrder()).isEqualTo((short) 2);
+		assertThat(saved.getValue()).hasFieldOrPropertyWithValue("deleted", false);
+	}
+
+	@Test
+	void create_returnsForbiddenWithoutSavingWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.create(3L, 7L, "데이터베이스", (short) 1, 1L));
+		verify(subjectRepository, never()).save(any(Subject.class));
+		verify(examCategoryRepository, never()).existsByIdAndOrgIdAndDeletedFalse(7L, 3L);
 	}
 
 	@Test
 	void create_returnsNotFoundWithoutSavingWhenCategoryMissing() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(99L, 3L)).thenReturn(false);
 
-		assertNotFound(() -> service.create(3L, 99L, "데이터베이스", (short) 1), "시험 분류를 찾을 수 없습니다.");
+		assertNotFound(() -> service.create(3L, 99L, "데이터베이스", (short) 1, 1L), "시험 분류를 찾을 수 없습니다.");
 		verify(subjectRepository, never()).save(any(Subject.class));
 	}
 
 	@Test
 	void rename_changesNameAndKeepsDisplayOrder() {
 		Subject subject = subject(11L, 7L, "이전 이름", (short) 2);
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
 		when(subjectRepository.findByIdAndExamCategoryIdAndDeletedFalse(11L, 7L)).thenReturn(Optional.of(subject));
 
-		Subject renamed = service.rename(3L, 7L, 11L, "새 이름");
+		Subject renamed = service.rename(3L, 7L, 11L, "새 이름", 1L);
 
 		assertThat(renamed).isSameAs(subject);
 		assertThat(renamed.getId()).isEqualTo(11L);
 		assertThat(renamed.getExamCategoryId()).isEqualTo(7L);
-		assertThat(renamed).hasFieldOrPropertyWithValue("name", "새 이름")
-				.hasFieldOrPropertyWithValue("displayOrder", (short) 2);
+		assertThat(renamed.getName()).isEqualTo("새 이름");
+		assertThat(renamed.getDisplayOrder()).isEqualTo((short) 2);
+	}
+
+	@Test
+	void rename_returnsForbiddenBeforeLookupWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.rename(3L, 7L, 11L, "새 이름", 1L));
+		verify(examCategoryRepository, never()).existsByIdAndOrgIdAndDeletedFalse(7L, 3L);
+		verify(subjectRepository, never()).findByIdAndExamCategoryIdAndDeletedFalse(11L, 7L);
 	}
 
 	@Test
 	void rename_returnsNotFoundWhenSubjectMissing() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
 		when(subjectRepository.findByIdAndExamCategoryIdAndDeletedFalse(99L, 7L)).thenReturn(Optional.empty());
 
-		assertNotFound(() -> service.rename(3L, 7L, 99L, "새 이름"), "세부 과목을 찾을 수 없습니다.");
+		assertNotFound(() -> service.rename(3L, 7L, 99L, "새 이름", 1L), "세부 과목을 찾을 수 없습니다.");
 	}
 
 	@Test
-	void delete_marksDeleted() {
+	void delete_marksDeletedWhenAdminBelongsToOrg() {
 		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
 		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
 		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
 				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 
-		service.delete(11L);
+		service.delete(11L, 1L);
 
 		assertThat(subject).hasFieldOrPropertyWithValue("deleted", true);
+	}
+
+	@Test
+	void delete_returnsForbiddenWhenAdminNotInOrg() {
+		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
+		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
+		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
+				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.delete(11L, 1L));
+		assertThat(subject).hasFieldOrPropertyWithValue("deleted", false);
 	}
 
 	@Test
@@ -105,9 +143,10 @@ class SubjectServiceTest {
 		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenAnswer(invocation -> findIfNotDeleted(subject));
 		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
 				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
-		service.delete(11L);
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		service.delete(11L, 1L);
 
-		assertNotFound(() -> service.delete(11L), "세부 과목을 찾을 수 없습니다.");
+		assertNotFound(() -> service.delete(11L, 1L), "세부 과목을 찾을 수 없습니다.");
 	}
 
 	@Test
@@ -116,7 +155,7 @@ class SubjectServiceTest {
 		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
 		when(examCategoryRepository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.empty());
 
-		assertNotFound(() -> service.delete(11L), "시험 분류를 찾을 수 없습니다.");
+		assertNotFound(() -> service.delete(11L, 1L), "시험 분류를 찾을 수 없습니다.");
 		assertThat(subject).hasFieldOrPropertyWithValue("deleted", false);
 	}
 
@@ -136,6 +175,14 @@ class SubjectServiceTest {
 				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
 					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
 					assertThat(ex.getReason()).isEqualTo(reason);
+				});
+	}
+
+	private static void assertForbidden(ThrowingCallable call) {
+		assertThatThrownBy(call)
+				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+					assertThat(ex.getReason()).isEqualTo("이 조직에 대한 권한이 없습니다");
 				});
 	}
 }
