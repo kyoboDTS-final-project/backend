@@ -48,8 +48,8 @@ class OrganizationServiceTest {
 
 	@Test
 	void findAll_mapsJoinedOrganizationsInVisitOrder() {
-		Organization newer = new Organization("나중", "secret", Instant.now());
-		Organization older = new Organization("먼저", "secret", Instant.now());
+		Organization newer = new Organization("나중", "secret", Instant.now(), 1L);
+		Organization older = new Organization("먼저", "secret", Instant.now(), 1L);
 		ReflectionTestUtils.setField(newer, "organizationId", 7L);
 		ReflectionTestUtils.setField(older, "organizationId", 2L);
 		when(repository.findAllByAdminIdOrderByLastVisitedAtDesc(1L)).thenReturn(List.of(newer, older));
@@ -57,8 +57,8 @@ class OrganizationServiceTest {
 		List<CreateOrganizationResponse> result = service.findAll(1L);
 
 		assertThat(result).containsExactly(
-				new CreateOrganizationResponse(7L, "나중"),
-				new CreateOrganizationResponse(2L, "먼저"));
+				new CreateOrganizationResponse(7L, "나중", 1L),
+				new CreateOrganizationResponse(2L, "먼저", 1L));
 	}
 
 	@Test

@@ -27,7 +27,8 @@ public class OrganizationService {
 		return repository.findAllByAdminIdOrderByLastVisitedAtDesc(adminId).stream()
 				.map(organization -> new CreateOrganizationResponse(
 						organization.getOrganizationId(),
-						organization.getName()))
+						organization.getName(),
+						organization.getSuperAdminId()))
 				.toList();
 	}
 
