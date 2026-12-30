@@ -25,9 +25,6 @@ public class OrganizationService {
 	private final PasswordEncoder passwordEncoder;
 
 	public List<CreateOrganizationResponse> findAll(Long adminId) {
-		if (adminId == null) {
-			return List.of();
-		}
 		return repository.findAllByAdminIdOrderByLastVisitedAtDesc(adminId).stream()
 				.map(organization -> new CreateOrganizationResponse(
 						organization.getOrganizationId(),
