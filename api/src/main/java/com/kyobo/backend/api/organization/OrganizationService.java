@@ -3,7 +3,6 @@ package com.kyobo.backend.api.organization;
 import java.time.Instant;
 import java.util.List;
 
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,20 +33,15 @@ public class OrganizationService {
 
 	@Transactional
 	public Organization create(String name, String password, Long adminId) {
+		if (adminId == null) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);
+		}
 		String trimmedName = name.trim();
-		if (repository.existsByName(trimmedName)) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다");
-		}
-
-		try {
-			Organization organization = repository.save(new Organization(
-					trimmedName, passwordEncoder.encode(password), Instant.now(), adminId));
-			organizationAdminRepository.save(new OrganizationAdmin(
-					organization.getOrganizationId(), adminId, Instant.now()));
-			return organization;
-		} catch (DataIntegrityViolationException ex) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다");
-		}
+		Organization organization = repository.save(new Organization(
+				trimmedName, passwordEncoder.encode(password), Instant.now(), adminId));
+		organizationAdminRepository.save(new OrganizationAdmin(
+				organization.getOrganizationId(), adminId, Instant.now()));
+		return organization;
 	}
 
 	public void checkPassword(Long organizationId, String password, Long adminId) {
@@ -62,8 +56,16 @@ public class OrganizationService {
 
 	@Transactional
 	public void updatePassword(Long organizationId, String password, Long adminId) {
-		requireOrgAdmin(organizationId, adminId);
+		requireSuperAdmin(organizationId, adminId);
 		repository.updatePassword(organizationId, passwordEncoder.encode(password), Instant.now());
+	}
+
+	private void requireSuperAdmin(Long organizationId, Long adminId) {
+		Organization organization = repository.findById(organizationId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG));
+		if (adminId == null || !adminId.equals(organization.getSuperAdminId())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);
+		}
 	}
 
 	private void requireOrgAdmin(Long organizationId, Long adminId) {

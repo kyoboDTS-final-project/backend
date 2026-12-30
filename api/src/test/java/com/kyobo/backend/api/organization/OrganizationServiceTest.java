@@ -15,7 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -64,7 +63,6 @@ class OrganizationServiceTest {
 
 	@Test
 	void create_savesTrimmedNameAndAdminRelation() {
-		when(repository.existsByName("교보")).thenReturn(false);
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
 			Organization organization = invocation.getArgument(0);
@@ -84,32 +82,6 @@ class OrganizationServiceTest {
 		verify(organizationAdminRepository).save(relation.capture());
 		assertThat(relation.getValue().getOrganizationId()).isEqualTo(7L);
 		assertThat(relation.getValue().getAdminId()).isEqualTo(3L);
-	}
-
-	@Test
-	void create_returnsConflictWhenNameAlreadyExists() {
-		when(repository.existsByName("교보")).thenReturn(true);
-
-		assertThatThrownBy(() -> service.create("교보", "password1", 3L))
-				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
-					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
-					assertThat(ex.getReason()).isEqualTo("이미 사용중인 조직명입니다");
-				});
-		verify(repository, never()).save(any());
-		verify(organizationAdminRepository, never()).save(any());
-	}
-
-	@Test
-	void create_mapsUniqueViolationToConflict() {
-		when(repository.existsByName("교보")).thenReturn(false);
-		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
-		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
-
-		assertThatThrownBy(() -> service.create("교보", "password1", 3L))
-				.isInstanceOf(ResponseStatusException.class)
-				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
-				.isEqualTo(HttpStatus.CONFLICT);
-		verify(organizationAdminRepository, never()).save(any());
 	}
 
 	@Test
@@ -135,20 +107,22 @@ class OrganizationServiceTest {
 	}
 
 	@Test
-	void updatePassword_encodesNewPasswordWhenAdminBelongsToOrg() {
-		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7L, 1L)).thenReturn(true);
+	void updatePassword_encodesNewPasswordWhenCallerIsSuperAdmin() {
+		Organization organization = new Organization("교보", "{bcrypt}hash", Instant.now(), 1L);
+		when(repository.findById(7L)).thenReturn(java.util.Optional.of(organization));
 		when(passwordEncoder.encode("Password2!")).thenReturn("{bcrypt}new");
 
 		service.updatePassword(7L, "Password2!", 1L);
 
 		verify(repository).updatePassword(org.mockito.ArgumentMatchers.eq(7L),
 				org.mockito.ArgumentMatchers.eq("{bcrypt}new"), any());
-		verify(repository, never()).existsById(7L);
+		verify(organizationAdminRepository, never()).existsByOrganizationIdAndAdminId(any(), any());
 	}
 
 	@Test
-	void updatePassword_returnsForbiddenWhenAdminNotInOrg() {
-		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7L, 1L)).thenReturn(false);
+	void updatePassword_returnsForbiddenWhenCallerIsNotSuperAdmin() {
+		Organization organization = new Organization("교보", "{bcrypt}hash", Instant.now(), 3L);
+		when(repository.findById(7L)).thenReturn(java.util.Optional.of(organization));
 
 		assertThatThrownBy(() -> service.updatePassword(7L, "Password2!", 1L))
 				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
