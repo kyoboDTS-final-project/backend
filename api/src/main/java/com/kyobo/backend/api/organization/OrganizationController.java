@@ -2,8 +2,6 @@ package com.kyobo.backend.api.organization;
 
 import java.util.List;
 
-// import org.antlr.v4.runtime.misc.NotNull;
-// import org.hibernate.annotations.processing.Pattern;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;

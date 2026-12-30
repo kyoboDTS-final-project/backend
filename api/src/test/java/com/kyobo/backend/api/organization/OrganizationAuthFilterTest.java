@@ -16,6 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
+import com.kyobo.backend.api.subject.SubjectRepository;
+
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
 		+ "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
 		+ "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
@@ -31,6 +34,12 @@ class OrganizationAuthFilterTest {
 
 	@MockitoBean
 	OrganizationAdminRepository organizationAdminRepository;
+
+	@MockitoBean
+	ExamCategoryRepository examCategoryRepository;
+
+	@MockitoBean
+	SubjectRepository subjectRepository;
 
 	@MockitoBean
 	JwtDecoder jwtDecoder;
