@@ -13,6 +13,8 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
 	Optional<Organization> findByName(String name);
 
+	boolean existsByName(String name);
+
 	@Query("""
 			select o from Organization o, OrganizationAdmin oa
 			where o.organizationId = oa.organizationId

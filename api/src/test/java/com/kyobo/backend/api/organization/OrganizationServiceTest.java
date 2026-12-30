@@ -64,6 +64,7 @@ class OrganizationServiceTest {
 
 	@Test
 	void create_savesTrimmedNameAndAdminRelation() {
+		when(repository.existsByName("교보")).thenReturn(false);
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
 			Organization organization = invocation.getArgument(0);
@@ -86,7 +87,21 @@ class OrganizationServiceTest {
 	}
 
 	@Test
+	void create_returnsConflictWhenNameAlreadyExists() {
+		when(repository.existsByName("교보")).thenReturn(true);
+
+		assertThatThrownBy(() -> service.create("교보", "password1", 3L))
+				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+					assertThat(ex.getReason()).isEqualTo("이미 사용중인 조직명입니다");
+				});
+		verify(repository, never()).save(any());
+		verify(organizationAdminRepository, never()).save(any());
+	}
+
+	@Test
 	void create_mapsUniqueViolationToConflict() {
+		when(repository.existsByName("교보")).thenReturn(false);
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
