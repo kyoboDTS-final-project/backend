@@ -4,6 +4,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -144,6 +145,24 @@ class OrganizationControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("요청 본문이 올바르지 않습니다"));
+	}
+
+	@Test
+	void checkPassword_usesAdminIdFromToken() throws Exception {
+		mockMvc.perform(post("/organizations/check-password")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"organizationId\":7,\"password\":\"Password1!\"}"))
+				.andExpect(status().isOk());
+		verify(organizationService).checkPassword(7, "Password1!", 1L);
+	}
+
+	@Test
+	void updatePassword_usesAdminIdFromToken() throws Exception {
+		mockMvc.perform(patch("/organizations/password")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"organizationId\":7,\"password\":\"Password2!\"}"))
+				.andExpect(status().isOk());
+		verify(organizationService).updatePassword(7, "Password2!", 1L);
 	}
 
 	private static Jwt adminJwt(long adminId) {

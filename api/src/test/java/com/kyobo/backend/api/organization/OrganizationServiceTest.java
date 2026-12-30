@@ -96,22 +96,48 @@ class OrganizationServiceTest {
 	}
 
 	@Test
-	void checkPassword_matchesEncodedPassword() {
+	void checkPassword_matchesEncodedPasswordWhenAdminBelongsToOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7, 1L)).thenReturn(true);
 		Organization organization = new Organization("교보", "{bcrypt}hash", Instant.now(), 3);
 		when(repository.findById(7)).thenReturn(java.util.Optional.of(organization));
 		when(passwordEncoder.matches("Password1!", "{bcrypt}hash")).thenReturn(true);
 
-		service.checkPassword(7, "Password1!");
+		service.checkPassword(7, "Password1!", 1L);
 	}
 
 	@Test
-	void updatePassword_encodesNewPassword() {
-		when(repository.existsById(7)).thenReturn(true);
+	void checkPassword_returnsForbiddenWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7, 1L)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.checkPassword(7, "Password1!", 1L))
+				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+					assertThat(ex.getReason()).isEqualTo("이 조직에 대한 권한이 없습니다");
+				});
+		verify(repository, never()).findById(7);
+	}
+
+	@Test
+	void updatePassword_encodesNewPasswordWhenAdminBelongsToOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7, 1L)).thenReturn(true);
 		when(passwordEncoder.encode("Password2!")).thenReturn("{bcrypt}new");
 
-		service.updatePassword(7, "Password2!");
+		service.updatePassword(7, "Password2!", 1L);
 
 		verify(repository).updatePassword(org.mockito.ArgumentMatchers.eq(7),
 				org.mockito.ArgumentMatchers.eq("{bcrypt}new"), any());
+		verify(repository, never()).existsById(7);
+	}
+
+	@Test
+	void updatePassword_returnsForbiddenWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(7, 1L)).thenReturn(false);
+
+		assertThatThrownBy(() -> service.updatePassword(7, "Password2!", 1L))
+				.isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+					assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+					assertThat(ex.getReason()).isEqualTo("이 조직에 대한 권한이 없습니다");
+				});
+		verify(repository, never()).updatePassword(any(), any(), any());
 	}
 }

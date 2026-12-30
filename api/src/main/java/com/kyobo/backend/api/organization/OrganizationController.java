@@ -25,30 +25,40 @@ public class OrganizationController {
 
 	@GetMapping
 	public ApiSuccess<List<CreateOrganizationResponse>> findAll(@AuthenticationPrincipal Jwt jwt) {
-		Long adminId = jwt.getClaim("admin_id");
-		return ApiSuccess.of(organizationService.findAll(adminId));
+		return ApiSuccess.of(organizationService.findAll(adminId(jwt)));
 	}
 
 	@PostMapping
 	public ApiSuccess<CreateOrganizationResponse> create(
 			@Valid @RequestBody CreateOrganizationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
-		Long adminId = jwt.getClaim("admin_id");
-		Organization organization = organizationService.create(request.name(), request.password(), adminId);
+		Organization organization = organizationService.create(request.name(), request.password(), adminId(jwt));
 		return ApiSuccess.of(new CreateOrganizationResponse(
 				organization.getOrganizationId(),
 				organization.getName()));
 	}
 
 	@PostMapping("/check-password")
-	public ApiSuccess<Void> checkPassword(@Valid @RequestBody CheckOrganizationPWRequest request) {
-		organizationService.checkPassword(request.organizationId(), request.password());
+	public ApiSuccess<Void> checkPassword(
+			@Valid @RequestBody CheckOrganizationPWRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		organizationService.checkPassword(request.organizationId(), request.password(), adminId(jwt));
 		return ApiSuccess.ok();
 	}
 
 	@PatchMapping("/password")
-	public ApiSuccess<Void> updatePassword(@Valid @RequestBody UpdateOrganizationPWRequest request) {
-		organizationService.updatePassword(request.organizationId(), request.password());
+	public ApiSuccess<Void> updatePassword(
+			@Valid @RequestBody UpdateOrganizationPWRequest request,
+			@AuthenticationPrincipal Jwt jwt) {
+		organizationService.updatePassword(request.organizationId(), request.password(), adminId(jwt));
 		return ApiSuccess.ok();
+	}
+
+	private static Long adminId(Jwt jwt) {
+		Object value = jwt.getClaim("admin_id");
+		if (value instanceof Number number) {
+			return number.longValue();
+		}
+		return null;
 	}
 }

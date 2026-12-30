@@ -16,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrganizationService {
 
+	private static final String FORBIDDEN_ORG = "이 조직에 대한 권한이 없습니다";
+
 	private final OrganizationRepository repository;
 	private final OrganizationAdminRepository organizationAdminRepository;
 	private final PasswordEncoder passwordEncoder;
@@ -46,9 +48,10 @@ public class OrganizationService {
 		}
 	}
 
-	public void checkPassword(Integer organizationId, String password) {
+	public void checkPassword(Integer organizationId, String password, Long adminId) {
+		requireOrgAdmin(organizationId, adminId);
 		Organization organization = repository.findById(organizationId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 조직입니다"));
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG));
 
 		if (!passwordEncoder.matches(password, organization.getPassword())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "비밀번호가 일치하지 않습니다");
@@ -56,11 +59,15 @@ public class OrganizationService {
 	}
 
 	@Transactional
-	public void updatePassword(Integer organizationId, String password) {
-		if (!repository.existsById(organizationId)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "존재하지 않는 조직입니다");
-		}
-
+	public void updatePassword(Integer organizationId, String password, Long adminId) {
+		requireOrgAdmin(organizationId, adminId);
 		repository.updatePassword(organizationId, passwordEncoder.encode(password), Instant.now());
+	}
+
+	private void requireOrgAdmin(Integer organizationId, Long adminId) {
+		if (adminId == null
+				|| !organizationAdminRepository.existsByOrganizationIdAndAdminId(organizationId, adminId)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);
+		}
 	}
 }
