@@ -3,22 +3,17 @@ package com.kyobo.backend.api.subject;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class SubjectService {
 
     private final ExamCategoryRepository examCategoryRepository;
     private final SubjectRepository subjectRepository;
-
-    public SubjectService(
-            ExamCategoryRepository examCategoryRepository,
-            SubjectRepository subjectRepository
-    ) {
-        this.examCategoryRepository = examCategoryRepository;
-        this.subjectRepository = subjectRepository;
-    }
 
     public Subject create(Long orgId, Long examCategoryId, String name, short displayOrder) {
         if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)) {
