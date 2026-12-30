@@ -114,16 +114,16 @@ class SubjectControllerTest {
 
 	@Test
 	void rename_returnsIdAndNewName() throws Exception {
-		when(subjectService.rename(3L, 7L, 11L, "새 이름", 1L)).thenReturn(subject(11L, "새 이름"));
+		when(subjectService.rename(3L, 11L, "새 이름", 1L)).thenReturn(subject(11L, "새 이름"));
 
 		mockMvc.perform(patch("/subjects")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"orgId\":3,\"examCategoryId\":7,\"id\":11,\"name\":\"새 이름\"}"))
+						.content("{\"orgId\":3,\"id\":11,\"name\":\"새 이름\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.id").value(11))
 				.andExpect(jsonPath("$.data.name").value("새 이름"));
-		verify(subjectService).rename(3L, 7L, 11L, "새 이름", 1L);
+		verify(subjectService).rename(3L, 11L, "새 이름", 1L);
 	}
 
 	@Test

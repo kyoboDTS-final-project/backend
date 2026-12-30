@@ -43,7 +43,7 @@ public class SubjectController {
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
         Subject renamed = subjectService.rename(
-                request.orgId(), request.examCategoryId(), request.id(), request.name(), adminId);
+                request.orgId(), request.id(), request.name(), adminId);
         return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), renamed.getName()));
     }
 
@@ -80,8 +80,6 @@ public class SubjectController {
     public record RenameSubjectRequest(
             @NotNull(message = "조직 번호를 입력해 주세요.")
             Long orgId,
-            @NotNull(message = "시험 분류 번호를 입력해 주세요.")
-            Long examCategoryId,
             @NotNull(message = "세부 과목 번호를 입력해 주세요.")
             Long id,
             @NotBlank(message = "과목명을 입력해 주세요.")

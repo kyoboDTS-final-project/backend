@@ -30,16 +30,16 @@ public class SubjectService {
     }
 
     @Transactional
-    public Subject rename(Long orgId, Long examCategoryId, Long subjectId, String newName, Long adminId) {
+    public Subject rename(Long orgId, Long subjectId, String newName, Long adminId) {
         requireOrgAdmin(orgId, adminId);
-        if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
-        }
-
         Subject subject = subjectRepository
-                .findByIdAndExamCategoryIdAndDeletedFalse(subjectId, examCategoryId)
+                .findByIdAndDeletedFalse(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "세부 과목을 찾을 수 없습니다."));
+
+        if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(subject.getExamCategoryId(), orgId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
+        }
 
         subject.rename(newName);
         return subject;

@@ -81,10 +81,10 @@ class SubjectServiceTest {
 	void rename_changesNameAndKeepsDisplayOrder() {
 		Subject subject = subject(11L, 7L, "이전 이름", (short) 2);
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
 		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
-		when(subjectRepository.findByIdAndExamCategoryIdAndDeletedFalse(11L, 7L)).thenReturn(Optional.of(subject));
 
-		Subject renamed = service.rename(3L, 7L, 11L, "새 이름", 1L);
+		Subject renamed = service.rename(3L, 11L, "새 이름", 1L);
 
 		assertThat(renamed).isSameAs(subject);
 		assertThat(renamed.getId()).isEqualTo(11L);
@@ -97,18 +97,26 @@ class SubjectServiceTest {
 	void rename_returnsForbiddenBeforeLookupWhenAdminNotInOrg() {
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
 
-		assertForbidden(() -> service.rename(3L, 7L, 11L, "새 이름", 1L));
-		verify(examCategoryRepository, never()).existsByIdAndOrgIdAndDeletedFalse(7L, 3L);
-		verify(subjectRepository, never()).findByIdAndExamCategoryIdAndDeletedFalse(11L, 7L);
+		assertForbidden(() -> service.rename(3L, 11L, "새 이름", 1L));
+		verify(subjectRepository, never()).findByIdAndDeletedFalse(11L);
 	}
 
 	@Test
 	void rename_returnsNotFoundWhenSubjectMissing() {
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
-		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
-		when(subjectRepository.findByIdAndExamCategoryIdAndDeletedFalse(99L, 7L)).thenReturn(Optional.empty());
+		when(subjectRepository.findByIdAndDeletedFalse(99L)).thenReturn(Optional.empty());
 
-		assertNotFound(() -> service.rename(3L, 7L, 99L, "새 이름", 1L), "세부 과목을 찾을 수 없습니다.");
+		assertNotFound(() -> service.rename(3L, 99L, "새 이름", 1L), "세부 과목을 찾을 수 없습니다.");
+	}
+
+	@Test
+	void rename_returnsNotFoundWhenCategoryDeleted() {
+		Subject subject = subject(11L, 7L, "이전 이름", (short) 2);
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
+		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(false);
+
+		assertNotFound(() -> service.rename(3L, 11L, "새 이름", 1L), "시험 분류를 찾을 수 없습니다.");
 	}
 
 	@Test
