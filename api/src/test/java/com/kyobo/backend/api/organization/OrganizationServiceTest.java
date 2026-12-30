@@ -3,6 +3,7 @@ package com.kyobo.backend.api.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -60,9 +61,6 @@ class OrganizationServiceTest {
 	}
 
 	@Test
-	void create_savesTrimmedNameAndReturnsGeneratedId() {
-		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
-
 	void create_savesTrimmedNameAndAdminRelation() {
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
@@ -71,7 +69,6 @@ class OrganizationServiceTest {
 			return organization;
 		});
 
-		Organization created = service.create("  교보  ", "password1", 3);
 		Organization created = service.create("  교보  ", "password1", 3L);
 
 		assertThat(created.getOrganizationId()).isEqualTo(7);
@@ -79,8 +76,6 @@ class OrganizationServiceTest {
 		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
 		assertThat(created.getSuperAdminId()).isEqualTo(3);
 		assertThat(created.getCreatedAt()).isBeforeOrEqualTo(Instant.now());
-		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
-		assertThat(created.getSuperAdminId()).isEqualTo(3);
 
 		ArgumentCaptor<OrganizationAdmin> relation = ArgumentCaptor.forClass(OrganizationAdmin.class);
 		verify(organizationAdminRepository).save(relation.capture());
@@ -91,14 +86,13 @@ class OrganizationServiceTest {
 	@Test
 	void create_mapsUniqueViolationToConflict() {
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
-		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
-		assertThatThrownBy(() -> service.create("교보", "password1", 3))
 		assertThatThrownBy(() -> service.create("교보", "password1", 3L))
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
 				.isEqualTo(HttpStatus.CONFLICT);
+		verify(organizationAdminRepository, never()).save(any());
 	}
 
 	@Test

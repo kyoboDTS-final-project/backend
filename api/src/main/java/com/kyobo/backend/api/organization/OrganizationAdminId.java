@@ -12,6 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrganizationAdminId implements Serializable {
 
-	private Long organizationId;
+	private Integer organizationId;
 	private Long adminId;
 }
