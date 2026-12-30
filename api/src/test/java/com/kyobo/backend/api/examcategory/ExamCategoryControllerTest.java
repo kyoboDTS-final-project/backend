@@ -13,14 +13,23 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.kyobo.backend.common.response.ApiExceptionHandler;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.server.ResponseStatusException;
 
 class ExamCategoryControllerTest {
@@ -31,8 +40,12 @@ class ExamCategoryControllerTest {
 	@BeforeEach
 	void setUp() {
 		examCategoryService = mock(ExamCategoryService.class);
+		LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
+		validator.afterPropertiesSet();
 		mockMvc = MockMvcBuilders.standaloneSetup(new ExamCategoryController(examCategoryService))
 				.setControllerAdvice(new ApiExceptionHandler())
+				.setValidator(validator)
+				.setCustomArgumentResolvers(jwtResolver(adminJwt(1L)))
 				.build();
 	}
 
@@ -124,6 +137,16 @@ class ExamCategoryControllerTest {
 				.andExpect(jsonPath("$.message").value("시험 분류를 찾을 수 없습니다."));
 	}
 
+	@Test
+	void delete_returnsBadRequestWhenIdMissing() throws Exception {
+		mockMvc.perform(delete("/exam-categories"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(examCategoryService);
+	}
+
 	private ResultActions create(String body) throws Exception {
 		return mockMvc.perform(post("/exam-categories")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -142,5 +165,32 @@ class ExamCategoryControllerTest {
 		ExamCategory category = new ExamCategory(3L, name);
 		ReflectionTestUtils.setField(category, "id", id);
 		return category;
+	}
+
+	private static Jwt adminJwt(long adminId) {
+		Instant now = Instant.now();
+		return Jwt.withTokenValue("test")
+				.header("alg", "none")
+				.subject("account")
+				.claim("admin_id", adminId)
+				.claim("roles", List.of("ROLE_ADMIN"))
+				.issuedAt(now)
+				.expiresAt(now.plusSeconds(300))
+				.build();
+	}
+
+	private static HandlerMethodArgumentResolver jwtResolver(Jwt jwt) {
+		return new HandlerMethodArgumentResolver() {
+			@Override
+			public boolean supportsParameter(MethodParameter parameter) {
+				return Jwt.class.equals(parameter.getParameterType());
+			}
+
+			@Override
+			public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
+					NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+				return jwt;
+			}
+		};
 	}
 }
