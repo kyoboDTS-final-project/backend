@@ -4,11 +4,15 @@ import com.kyobo.backend.common.response.ApiSuccess;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +29,20 @@ import lombok.RequiredArgsConstructor;
 public class ExamCategoryController {
 
     private final ExamCategoryService examCategoryService;
+
+    @GetMapping
+    public ApiSuccess<List<ExamCategoryListItem>> findAll(
+            @Valid @ModelAttribute ExamCategoryListRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
+        return ApiSuccess.of(examCategoryService.findAll(request.orgId(), adminId));
+    }
+
+    public record ExamCategoryListRequest(
+            @NotNull(message = "조직 번호를 입력해 주세요.")
+            @Positive(message = "조직 번호는 양수여야 합니다.")
+            Long orgId) {
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

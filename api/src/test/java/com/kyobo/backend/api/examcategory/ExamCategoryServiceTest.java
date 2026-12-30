@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
+import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +35,28 @@ class ExamCategoryServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new ExamCategoryService(repository, organizationAdminRepository);
+	}
+
+	@Test
+	void findAll_returnsOrgCategoriesForMember() {
+		var items = List.of(new ExamCategoryListItem(7L, "정보처리기사", 5L));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(repository.findActiveListByOrgId(3L)).thenReturn(items);
+
+		assertThat(service.findAll(3L, 1L)).containsExactlyElementsOf(items);
+	}
+
+	@Test
+	void findAll_rejectsNonMemberBeforeReadingCategories() {
+		assertForbidden(() -> service.findAll(3L, 1L));
+		verify(repository, never()).findActiveListByOrgId(3L);
+	}
+
+	@Test
+	void findAll_rejectsMissingAdminIdWithoutCheckingMembership() {
+		assertForbidden(() -> service.findAll(3L, null));
+		verify(organizationAdminRepository, never()).existsByOrganizationIdAndAdminId(3L, null);
+		verify(repository, never()).findActiveListByOrgId(3L);
 	}
 
 	@Test

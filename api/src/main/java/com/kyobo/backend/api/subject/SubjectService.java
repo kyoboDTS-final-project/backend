@@ -1,7 +1,9 @@
 package com.kyobo.backend.api.subject;
 
+import com.kyobo.backend.api.examcategory.ExamCategory;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,16 @@ public class SubjectService {
     private final ExamCategoryRepository examCategoryRepository;
     private final SubjectRepository subjectRepository;
     private final OrganizationAdminRepository organizationAdminRepository;
+
+    @Transactional(readOnly = true)
+    public List<Subject> findAll(Long examCategoryId, Long adminId) {
+        ExamCategory category = examCategoryRepository.findById(examCategoryId)
+                .filter(candidate -> !candidate.isDeleted())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."));
+        requireOrgAdmin(category.getOrgId(), adminId);
+        return subjectRepository.findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(examCategoryId);
+    }
 
     public Subject create(Long orgId, Long examCategoryId, String name, short displayOrder, Long adminId) {
         requireOrgAdmin(orgId, adminId);

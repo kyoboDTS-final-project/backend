@@ -1,6 +1,7 @@
 package com.kyobo.backend.api.examcategory;
 
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,12 @@ public class ExamCategoryService {
 
     private final ExamCategoryRepository examCategoryRepository;
     private final OrganizationAdminRepository organizationAdminRepository;
+
+    @Transactional(readOnly = true)
+    public List<ExamCategoryListItem> findAll(Long orgId, Long adminId) {
+        requireOrgAdmin(orgId, adminId);
+        return examCategoryRepository.findActiveListByOrgId(orgId);
+    }
 
     public ExamCategory create(Long orgId, String name, Long adminId) {
         requireOrgAdmin(orgId, adminId);
