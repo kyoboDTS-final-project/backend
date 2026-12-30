@@ -5,8 +5,11 @@ import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import com.kyobo.backend.api.subject.SubjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+
+import com.kyobo.backend.api.organization.OrganizationRepository;
 
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
 		+ "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
@@ -26,6 +29,9 @@ class ApiApplicationTests {
 
 	@MockitoBean
 	private JwtDecoder jwtDecoder;
+
+	@MockitoBean
+	OrganizationRepository organizationRepository;
 
 	@Test
 	void contextLoads() {
