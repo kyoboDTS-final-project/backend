@@ -32,7 +32,7 @@ public class ExamCategoryController {
             @Valid @RequestBody CreateExamCategoryRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
-        ExamCategory saved = examCategoryService.create(request.orgId(), request.name());
+        ExamCategory saved = examCategoryService.create(request.orgId(), request.name(), adminId);
         return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), saved.getName()));
     }
 
@@ -41,7 +41,7 @@ public class ExamCategoryController {
             @Valid @RequestBody RenameExamCategoryRequest request,
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
-        ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name());
+        ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name(), adminId);
         return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), renamed.getName()));
     }
 
@@ -50,7 +50,7 @@ public class ExamCategoryController {
             @RequestParam("id") Long examCategoryId,
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
-        examCategoryService.delete(examCategoryId);
+        examCategoryService.delete(examCategoryId, adminId);
         return ApiSuccess.ok();
     }
 

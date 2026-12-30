@@ -45,6 +45,10 @@ public class ExamCategory {
         return this.name;
     }
 
+    public Long getOrgId() {
+        return this.orgId;
+    }
+
     public void rename(String name) {
         this.name = name;
     }

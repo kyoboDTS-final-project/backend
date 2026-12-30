@@ -51,30 +51,30 @@ class ExamCategoryControllerTest {
 
 	@Test
 	void create_returnsCreatedIdAndName() throws Exception {
-		when(examCategoryService.create(3L, "정보처리기사")).thenReturn(category(7L, "정보처리기사"));
+		when(examCategoryService.create(3L, "정보처리기사", 1L)).thenReturn(category(7L, "정보처리기사"));
 
 		create("{\"orgId\":3,\"name\":\"정보처리기사\"}")
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.id").value(7))
 				.andExpect(jsonPath("$.data.name").value("정보처리기사"));
-		verify(examCategoryService).create(3L, "정보처리기사");
+		verify(examCategoryService).create(3L, "정보처리기사", 1L);
 	}
 
 	@Test
 	void create_stripsName() throws Exception {
-		when(examCategoryService.create(3L, "정보처리기사")).thenReturn(category(7L, "정보처리기사"));
+		when(examCategoryService.create(3L, "정보처리기사", 1L)).thenReturn(category(7L, "정보처리기사"));
 
 		create("{\"orgId\":3,\"name\":\"  정보처리기사  \"}")
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.data.name").value("정보처리기사"));
-		verify(examCategoryService).create(3L, "정보처리기사");
+		verify(examCategoryService).create(3L, "정보처리기사", 1L);
 	}
 
 	@Test
 	void create_acceptsNameOf100Characters() throws Exception {
 		String name = "가".repeat(100);
-		when(examCategoryService.create(3L, name)).thenReturn(category(7L, name));
+		when(examCategoryService.create(3L, name, 1L)).thenReturn(category(7L, name));
 
 		create("{\"orgId\":3,\"name\":\"" + name + "\"}")
 				.andExpect(status().isCreated())
@@ -104,7 +104,7 @@ class ExamCategoryControllerTest {
 
 	@Test
 	void rename_returnsIdAndNewName() throws Exception {
-		when(examCategoryService.rename(3L, 7L, "새 이름")).thenReturn(category(7L, "새 이름"));
+		when(examCategoryService.rename(3L, 7L, "새 이름", 1L)).thenReturn(category(7L, "새 이름"));
 
 		mockMvc.perform(patch("/exam-categories")
 						.contentType(MediaType.APPLICATION_JSON)
@@ -113,7 +113,7 @@ class ExamCategoryControllerTest {
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.id").value(7))
 				.andExpect(jsonPath("$.data.name").value("새 이름"));
-		verify(examCategoryService).rename(3L, 7L, "새 이름");
+		verify(examCategoryService).rename(3L, 7L, "새 이름", 1L);
 	}
 
 	@Test
@@ -122,13 +122,25 @@ class ExamCategoryControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data").value(nullValue()));
-		verify(examCategoryService).delete(7L);
+		verify(examCategoryService).delete(7L, 1L);
+	}
+
+	@Test
+	void create_returnsForbiddenWhenAdminNotInOrg() throws Exception {
+		when(examCategoryService.create(3L, "정보처리기사", 1L))
+				.thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN, "이 조직에 대한 권한이 없습니다"));
+
+		create("{\"orgId\":3,\"name\":\"정보처리기사\"}")
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"))
+				.andExpect(jsonPath("$.message").value("이 조직에 대한 권한이 없습니다"));
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() throws Exception {
 		doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."))
-				.when(examCategoryService).delete(7L);
+				.when(examCategoryService).delete(7L, 1L);
 
 		mockMvc.perform(delete("/exam-categories").param("id", "7"))
 				.andExpect(status().isNotFound())

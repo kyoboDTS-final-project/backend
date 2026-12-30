@@ -1,6 +1,7 @@
 package com.kyobo.backend.api;
 
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import com.kyobo.backend.api.subject.SubjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,9 @@ class ApiApplicationTests {
 
 	@MockitoBean
 	private SubjectRepository subjectRepository;
+
+	@MockitoBean
+	private OrganizationAdminRepository organizationAdminRepository;
 
 	@MockitoBean
 	private JwtDecoder jwtDecoder;

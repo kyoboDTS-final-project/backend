@@ -1,5 +1,6 @@
 package com.kyobo.backend.api.examcategory;
 
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,15 +12,20 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ExamCategoryService {
 
-    private final ExamCategoryRepository examCategoryRepository;
+    private static final String FORBIDDEN_ORG = "이 조직에 대한 권한이 없습니다";
 
-    public ExamCategory create(Long orgId, String name) {
+    private final ExamCategoryRepository examCategoryRepository;
+    private final OrganizationAdminRepository organizationAdminRepository;
+
+    public ExamCategory create(Long orgId, String name, Long adminId) {
+        requireOrgAdmin(orgId, adminId);
         ExamCategory category = new ExamCategory(orgId, name);
         return examCategoryRepository.save(category);
     }
 
     @Transactional
-    public ExamCategory rename(Long orgId, Long examCategoryId, String newName) {
+    public ExamCategory rename(Long orgId, Long examCategoryId, String newName, Long adminId) {
+        requireOrgAdmin(orgId, adminId);
         ExamCategory category = examCategoryRepository
                 .findByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -30,12 +36,20 @@ public class ExamCategoryService {
     }
 
     @Transactional
-    public void delete(Long examCategoryId) {
+    public void delete(Long examCategoryId, Long adminId) {
         ExamCategory category = examCategoryRepository
                 .findByIdAndDeletedFalse(examCategoryId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."));
 
+        requireOrgAdmin(category.getOrgId(), adminId);
         category.markDeleted();
+    }
+
+    private void requireOrgAdmin(Long orgId, Long adminId) {
+        if (adminId == null
+                || !organizationAdminRepository.existsByOrganizationIdAndAdminId(orgId, adminId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);
+        }
     }
 }

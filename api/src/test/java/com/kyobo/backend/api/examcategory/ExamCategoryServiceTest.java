@@ -3,9 +3,11 @@ package com.kyobo.backend.api.examcategory;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,22 +26,26 @@ class ExamCategoryServiceTest {
 	@Mock
 	private ExamCategoryRepository repository;
 
+	@Mock
+	private OrganizationAdminRepository organizationAdminRepository;
+
 	private ExamCategoryService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new ExamCategoryService(repository);
+		service = new ExamCategoryService(repository, organizationAdminRepository);
 	}
 
 	@Test
-	void create_savesOrgIdAndName() {
+	void create_savesOrgIdAndNameWhenAdminBelongsToOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(repository.save(any(ExamCategory.class))).thenAnswer(invocation -> {
 			ExamCategory category = invocation.getArgument(0);
 			ReflectionTestUtils.setField(category, "id", 7L);
 			return category;
 		});
 
-		ExamCategory created = service.create(3L, "정보처리기사");
+		ExamCategory created = service.create(3L, "정보처리기사", 1L);
 
 		assertThat(created.getId()).isEqualTo(7L);
 		ArgumentCaptor<ExamCategory> saved = ArgumentCaptor.forClass(ExamCategory.class);
@@ -50,11 +56,20 @@ class ExamCategoryServiceTest {
 	}
 
 	@Test
+	void create_returnsForbiddenWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.create(3L, "정보처리기사", 1L));
+		verify(repository, never()).save(any());
+	}
+
+	@Test
 	void rename_keepsIdAndChangesName() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		ExamCategory category = category(7L, 3L, "이전 이름");
 		when(repository.findByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(Optional.of(category));
 
-		ExamCategory renamed = service.rename(3L, 7L, "새 이름");
+		ExamCategory renamed = service.rename(3L, 7L, "새 이름", 1L);
 
 		assertThat(renamed).isSameAs(category);
 		assertThat(renamed.getId()).isEqualTo(7L);
@@ -63,38 +78,59 @@ class ExamCategoryServiceTest {
 	}
 
 	@Test
+	void rename_returnsForbiddenBeforeLookupWhenAdminNotInOrg() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.rename(3L, 7L, "새 이름", 1L));
+		verify(repository, never()).findByIdAndOrgIdAndDeletedFalse(7L, 3L);
+	}
+
+	@Test
 	void rename_returnsNotFoundWhenCategoryMissing() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(repository.findByIdAndOrgIdAndDeletedFalse(99L, 3L)).thenReturn(Optional.empty());
 
-		assertNotFound(() -> service.rename(3L, 99L, "새 이름"));
+		assertNotFound(() -> service.rename(3L, 99L, "새 이름", 1L));
 	}
 
 	@Test
 	void rename_returnsNotFoundForOtherOrganization() {
-		// 분류 7은 조직 3의 것이라 조직 4로 조회하면 결과가 없다.
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(4L, 1L)).thenReturn(true);
 		when(repository.findByIdAndOrgIdAndDeletedFalse(7L, 4L)).thenReturn(Optional.empty());
 
-		assertNotFound(() -> service.rename(4L, 7L, "새 이름"));
+		assertNotFound(() -> service.rename(4L, 7L, "새 이름", 1L));
 		verify(repository).findByIdAndOrgIdAndDeletedFalse(7L, 4L);
 	}
 
 	@Test
-	void delete_marksDeleted() {
+	void delete_marksDeletedWhenAdminBelongsToOrg() {
 		ExamCategory category = category(7L, 3L, "정보처리기사");
 		when(repository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(category));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 
-		service.delete(7L);
+		service.delete(7L, 1L);
 
 		assertThat(category).hasFieldOrPropertyWithValue("deleted", true);
+	}
+
+	@Test
+	void delete_returnsForbiddenWhenAdminNotInOrg() {
+		ExamCategory category = category(7L, 3L, "정보처리기사");
+		when(repository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(category));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
+
+		assertForbidden(() -> service.delete(7L, 1L));
+		assertThat(category).hasFieldOrPropertyWithValue("deleted", false);
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() {
 		ExamCategory category = category(7L, 3L, "정보처리기사");
 		when(repository.findByIdAndDeletedFalse(7L)).thenAnswer(invocation -> findIfNotDeleted(category));
-		service.delete(7L);
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		service.delete(7L, 1L);
 
-		assertNotFound(() -> service.delete(7L));
+		assertNotFound(() -> service.delete(7L, 1L));
 	}
 
 	private static ExamCategory category(Long id, Long orgId, String name) {
@@ -113,5 +149,15 @@ class ExamCategoryServiceTest {
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
 				.isEqualTo(HttpStatus.NOT_FOUND);
+	}
+
+	private static void assertForbidden(ThrowingCallable call) {
+		assertThatThrownBy(call)
+				.isInstanceOf(ResponseStatusException.class)
+				.satisfies(ex -> {
+					ResponseStatusException status = (ResponseStatusException) ex;
+					assertThat(status.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+					assertThat(status.getReason()).isEqualTo("이 조직에 대한 권한이 없습니다");
+				});
 	}
 }
