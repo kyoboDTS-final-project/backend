@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kyobo.backend.api.organization.OrganizationController.CreateOrganizationResponse;
+
 import lombok.RequiredArgsConstructor;
 
 @Service

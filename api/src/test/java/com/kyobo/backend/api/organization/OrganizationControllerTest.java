@@ -28,6 +28,7 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kyobo.backend.api.organization.OrganizationController.CreateOrganizationResponse;
 import com.kyobo.backend.common.response.ApiExceptionHandler;
 
 class OrganizationControllerTest {

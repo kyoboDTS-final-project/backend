@@ -21,6 +21,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kyobo.backend.api.organization.OrganizationController.CreateOrganizationResponse;
+
 @ExtendWith(MockitoExtension.class)
 class OrganizationServiceTest {
 
