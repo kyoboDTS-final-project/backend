@@ -1,0 +1,8 @@
+package com.kyobo.backend.api.subject;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.Optional;
+
+public interface SubjectRepository extends JpaRepository<Subject, Long> {
+    Optional<Subject> findByIdAndDeletedFalse(Long id);
+}
