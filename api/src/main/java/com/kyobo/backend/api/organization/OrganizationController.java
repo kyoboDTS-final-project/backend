@@ -73,16 +73,16 @@ public class OrganizationController {
 			@NotBlank(message = "비밀번호를 입력해주세요") @Size(min = 8, message = "비밀번호는 8자 이상이어야 합니다") @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).*$", message = "비밀번호는 영문, 숫자, 특수문자를 포함해야 합니다") String password) {
 	}
 
-	public record CreateOrganizationResponse(Integer organizationId, String name) {
+	public record CreateOrganizationResponse(Long organizationId, String name) {
 	}
 
 	public record CheckOrganizationPWRequest(
-			@NotNull(message = "조직 아이디를 입력해주세요") Integer organizationId,
+			@NotNull(message = "조직 아이디를 입력해주세요") Long organizationId,
 			@NotBlank(message = "비밀번호를 입력해주세요") @Size(min = 8, message = "비밀번호가 일치하지 않습니다") @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).*$", message = "비밀번호가 일치하지 않습니다") String password) {
 	}
 
 	public record UpdateOrganizationPWRequest(
-			@NotNull(message = "조직 아이디를 입력해주세요") Integer organizationId,
+			@NotNull(message = "조직 아이디를 입력해주세요") Long organizationId,
 			@NotBlank(message = "비밀번호를 입력해주세요") @Size(min = 8, message = "비밀번호는 8자 이상이어야 합니다") @Pattern(regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[!@#$%^&*()_+\\-=\\[\\]{};':\"\\\\|,.<>/?]).*$", message = "비밀번호는 영문, 숫자, 특수문자를 포함해야 합니다") String password) {
 	}
 }

@@ -21,7 +21,7 @@ public class Organization {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	@Column(name = "organization_id", nullable = false)
-	private Integer organizationId;
+	private Long organizationId;
 
 	@Column(name = "name", nullable = false, unique = true, length = 100)
 	private String name;
@@ -36,7 +36,7 @@ public class Organization {
 	private Instant createdAt;
 
 	@Column(name = "super_admin_id")
-	private Integer superAdminId;
+	private Long superAdminId;
 
 	public Organization(String name, String password, Instant createdAt) {
 		this.name = name;
@@ -44,7 +44,7 @@ public class Organization {
 		this.createdAt = createdAt;
 	}
 
-	public Organization(String name, String password, Instant createdAt, Integer superAdminId) {
+	public Organization(String name, String password, Instant createdAt, Long superAdminId) {
 		this(name, password, createdAt);
 		this.superAdminId = superAdminId;
 	}

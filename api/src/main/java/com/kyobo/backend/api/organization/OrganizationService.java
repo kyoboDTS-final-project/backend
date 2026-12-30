@@ -41,7 +41,7 @@ public class OrganizationService {
 
 		try {
 			Organization organization = repository.save(new Organization(
-					trimmedName, passwordEncoder.encode(password), Instant.now(), Math.toIntExact(adminId)));
+					trimmedName, passwordEncoder.encode(password), Instant.now(), Long.valueOf(adminId)));
 			organizationAdminRepository.save(new OrganizationAdmin(
 					organization.getOrganizationId(), adminId, Instant.now()));
 			return organization;
@@ -50,7 +50,7 @@ public class OrganizationService {
 		}
 	}
 
-	public void checkPassword(Integer organizationId, String password, Long adminId) {
+	public void checkPassword(Long organizationId, String password, Long adminId) {
 		requireOrgAdmin(organizationId, adminId);
 		Organization organization = repository.findById(organizationId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG));
@@ -61,12 +61,12 @@ public class OrganizationService {
 	}
 
 	@Transactional
-	public void updatePassword(Integer organizationId, String password, Long adminId) {
+	public void updatePassword(Long organizationId, String password, Long adminId) {
 		requireOrgAdmin(organizationId, adminId);
 		repository.updatePassword(organizationId, passwordEncoder.encode(password), Instant.now());
 	}
 
-	private void requireOrgAdmin(Integer organizationId, Long adminId) {
+	private void requireOrgAdmin(Long organizationId, Long adminId) {
 		if (adminId == null
 				|| !organizationAdminRepository.existsByOrganizationIdAndAdminId(organizationId, adminId)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);

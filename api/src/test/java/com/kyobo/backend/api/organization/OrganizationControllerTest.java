@@ -50,12 +50,12 @@ class OrganizationControllerTest {
 
 	@Test
 	void findAll_returnsOrganizationNamesWithoutPassword() throws Exception {
-		when(organizationService.findAll(1L)).thenReturn(List.of(new CreateOrganizationResponse(7, "교보")));
+		when(organizationService.findAll(1L)).thenReturn(List.of(new CreateOrganizationResponse(7L, "교보")));
 
 		mockMvc.perform(get("/organizations"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
-				.andExpect(jsonPath("$.data[0].organizationId").value(7))
+				.andExpect(jsonPath("$.data[0].organizationId").value(7L))
 				.andExpect(jsonPath("$.data[0].name").value("교보"))
 				.andExpect(jsonPath("$.data[0].password").doesNotExist());
 		verify(organizationService).findAll(1L);
@@ -63,8 +63,8 @@ class OrganizationControllerTest {
 
 	@Test
 	void create_returnsOrganizationId() throws Exception {
-		Organization organization = new Organization("교보", "password1", Instant.now(), 1);
-		ReflectionTestUtils.setField(organization, "organizationId", 7);
+		Organization organization = new Organization("교보", "password1", Instant.now(), 1L);
+		ReflectionTestUtils.setField(organization, "organizationId", 7L);
 		when(organizationService.create("교보", "Password1!", 1L)).thenReturn(organization);
 
 		mockMvc.perform(post("/organizations")
@@ -72,15 +72,15 @@ class OrganizationControllerTest {
 				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
-				.andExpect(jsonPath("$.data.organizationId").value(7))
+				.andExpect(jsonPath("$.data.organizationId").value(7L))
 				.andExpect(jsonPath("$.data.name").value("교보"));
 		verify(organizationService).create("교보", "Password1!", 1L);
 	}
 
 	@Test
 	void create_usesAdminIdFromToken() throws Exception {
-		Organization organization = new Organization("교보", "password1", Instant.now(), 3);
-		ReflectionTestUtils.setField(organization, "organizationId", 7);
+		Organization organization = new Organization("교보", "password1", Instant.now(), 3L);
+		ReflectionTestUtils.setField(organization, "organizationId", 7L);
 		when(organizationService.create("교보", "Password1!", 3L)).thenReturn(organization);
 
 		MockMvc tokenMvc = MockMvcBuilders.standaloneSetup(new OrganizationController(organizationService))
@@ -154,7 +154,7 @@ class OrganizationControllerTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"organizationId\":7,\"password\":\"Password1!\"}"))
 				.andExpect(status().isOk());
-		verify(organizationService).checkPassword(7, "Password1!", 1L);
+		verify(organizationService).checkPassword(7L, "Password1!", 1L);
 	}
 
 	@Test
@@ -163,7 +163,7 @@ class OrganizationControllerTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"organizationId\":7,\"password\":\"Password2!\"}"))
 				.andExpect(status().isOk());
-		verify(organizationService).updatePassword(7, "Password2!", 1L);
+		verify(organizationService).updatePassword(7L, "Password2!", 1L);
 	}
 
 	private static Jwt adminJwt(long adminId) {

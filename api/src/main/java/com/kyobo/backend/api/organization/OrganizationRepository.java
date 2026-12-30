@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface OrganizationRepository extends JpaRepository<Organization, Integer> {
+public interface OrganizationRepository extends JpaRepository<Organization, Long> {
 
 	Optional<Organization> findByName(String name);
 
@@ -24,7 +24,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Inte
 	@Modifying
 	@Query("update Organization o set o.password = :passwordHash, o.passwordChangedAt = :changedAt where o.organizationId = :organizationId")
 	void updatePassword(
-			@Param("organizationId") Integer organizationId,
+			@Param("organizationId") Long organizationId,
 			@Param("passwordHash") String passwordHash,
 			@Param("changedAt") Instant passwordChangedAt);
 }

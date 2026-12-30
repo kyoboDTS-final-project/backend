@@ -20,7 +20,7 @@ public class OrganizationAdmin {
 
 	@Id
 	@Column(name = "organization_id", nullable = false)
-	private Integer organizationId;
+	private Long organizationId;
 
 	@Id
 	@Column(name = "admin_id", nullable = false)
@@ -29,7 +29,7 @@ public class OrganizationAdmin {
 	@Column(name = "last_visited_at")
 	private Instant lastVisitedAt;
 
-	public OrganizationAdmin(Integer organizationId, Long adminId, Instant lastVisitedAt) {
+	public OrganizationAdmin(Long organizationId, Long adminId, Instant lastVisitedAt) {
 		this.organizationId = organizationId;
 		this.adminId = adminId;
 		this.lastVisitedAt = lastVisitedAt;
