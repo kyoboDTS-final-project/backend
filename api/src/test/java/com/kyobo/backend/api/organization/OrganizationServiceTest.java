@@ -3,12 +3,10 @@ package com.kyobo.backend.api.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,48 +25,65 @@ class OrganizationServiceTest {
 	@Mock
 	private OrganizationRepository repository;
 	@Mock
-	private OrganizationAdminRepository organizationAdminRepository;
-	@Mock
 	private PasswordEncoder passwordEncoder;
 
 	private OrganizationService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new OrganizationService(repository, organizationAdminRepository, passwordEncoder);
+		service = new OrganizationService(repository, passwordEncoder);
 	}
 
 	@Test
-	void create_savesOrganizationAndAdminRelation() {
+	void create_savesTrimmedNameAndReturnsGeneratedId() {
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenAnswer(invocation -> {
 			Organization organization = invocation.getArgument(0);
-			ReflectionTestUtils.setField(organization, "organizationId", 7L);
+			ReflectionTestUtils.setField(organization, "organizationId", 7);
 			return organization;
 		});
 
-		Organization created = service.create("  교보  ", "password1", 3L);
+		Organization created = service.create("  교보  ", "password1", 3);
 
-		assertThat(created.getOrganizationId()).isEqualTo(7L);
+		assertThat(created.getOrganizationId()).isEqualTo(7);
 		assertThat(created.getName()).isEqualTo("교보");
 		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
-		assertThat(created.getSuperAdminId()).isEqualTo(3L);
+		assertThat(created.getSuperAdminId()).isEqualTo(3);
+		assertThat(created.getCreatedAt()).isBeforeOrEqualTo(Instant.now());
 
-		ArgumentCaptor<OrganizationAdmin> relation = ArgumentCaptor.forClass(OrganizationAdmin.class);
-		verify(organizationAdminRepository).save(relation.capture());
-		assertThat(relation.getValue().getOrganizationId()).isEqualTo(7L);
-		assertThat(relation.getValue().getAdminId()).isEqualTo(3L);
+		ArgumentCaptor<Organization> captor = ArgumentCaptor.forClass(Organization.class);
+		verify(repository).save(captor.capture());
+		assertThat(captor.getValue().getName()).isEqualTo("교보");
 	}
 
 	@Test
-	void create_mapsIntegrityViolationToServerError() {
+	void create_mapsUniqueViolationToConflict() {
 		when(passwordEncoder.encode("password1")).thenReturn("{bcrypt}hash");
 		when(repository.save(any(Organization.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
-		assertThatThrownBy(() -> service.create("교보", "password1", 1L))
+		assertThatThrownBy(() -> service.create("교보", "password1", 3))
 				.isInstanceOf(ResponseStatusException.class)
 				.extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
-				.isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-		verify(organizationAdminRepository, never()).save(any());
+				.isEqualTo(HttpStatus.CONFLICT);
+	}
+
+	@Test
+	void checkPassword_matchesEncodedPassword() {
+		Organization organization = new Organization("교보", "{bcrypt}hash", Instant.now(), 3);
+		when(repository.findById(7)).thenReturn(java.util.Optional.of(organization));
+		when(passwordEncoder.matches("Password1!", "{bcrypt}hash")).thenReturn(true);
+
+		service.checkPassword(7, "Password1!");
+	}
+
+	@Test
+	void updatePassword_encodesNewPassword() {
+		when(repository.existsById(7)).thenReturn(true);
+		when(passwordEncoder.encode("Password2!")).thenReturn("{bcrypt}new");
+
+		service.updatePassword(7, "Password2!");
+
+		verify(repository).updatePassword(org.mockito.ArgumentMatchers.eq(7),
+				org.mockito.ArgumentMatchers.eq("{bcrypt}new"), any());
 	}
 }

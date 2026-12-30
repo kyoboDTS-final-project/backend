@@ -47,8 +47,8 @@ class OrganizationAuthFilterTest {
 	@Test
 	void create_withoutToken_returnsUnauthorizedJson() throws Exception {
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("로그인이 필요합니다"));

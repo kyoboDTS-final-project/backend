@@ -52,8 +52,8 @@ class OrganizationControllerTest {
 		when(organizationService.create("교보", "Password1!", 1L)).thenReturn(organization);
 
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data.organizationId").value(7))
@@ -73,8 +73,8 @@ class OrganizationControllerTest {
 				.build();
 
 		tokenMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isOk());
 		verify(organizationService).create("교보", "Password1!", 3L);
 	}
@@ -82,8 +82,8 @@ class OrganizationControllerTest {
 	@Test
 	void create_rejectsBlankName() throws Exception {
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"\",\"password\":\"Password1!\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("조직명을 입력해주세요"));
@@ -92,8 +92,8 @@ class OrganizationControllerTest {
 	@Test
 	void create_rejectsPasswordWithoutCombination() throws Exception {
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"password1\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"password1\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("비밀번호는 영문, 숫자, 특수문자를 포함해야 합니다"));
@@ -102,8 +102,8 @@ class OrganizationControllerTest {
 	@Test
 	void create_rejectsShortPassword() throws Exception {
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"Ab1!cd\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"Ab1!cd\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("비밀번호는 8자 이상이어야 합니다"));
@@ -115,8 +115,8 @@ class OrganizationControllerTest {
 				.thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다"));
 
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("CONFLICT"))
@@ -126,7 +126,7 @@ class OrganizationControllerTest {
 	@Test
 	void create_rejectsEmptyBody() throws Exception {
 		mockMvc.perform(post("/organizations")
-						.contentType(MediaType.APPLICATION_JSON))
+				.contentType(MediaType.APPLICATION_JSON))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("요청 본문이 올바르지 않습니다"));
