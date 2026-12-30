@@ -8,6 +8,7 @@ version = '0.0.1-SNAPSHOT'
 
 subprojects {
 	apply plugin: 'java'
+	apply plugin: 'jacoco'
 
 	group = rootProject.group
 	version = rootProject.version
@@ -22,7 +23,20 @@ subprojects {
 		mavenCentral()
 	}
 
+	jacoco {
+		toolVersion = '0.8.13'
+	}
+
 	tasks.named('test') {
 		useJUnitPlatform()
+		finalizedBy 'jacocoTestReport'
+	}
+
+	tasks.named('jacocoTestReport', JacocoReport) {
+		dependsOn test
+		reports {
+			xml.required = true
+			html.required = true
+		}
 	}
 }

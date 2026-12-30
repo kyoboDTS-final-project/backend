@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,20 +28,29 @@ public class ExamCategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiSuccess<CreateExamCategoryResponse> create(@Valid @RequestBody CreateExamCategoryRequest request) {
+    public ApiSuccess<CreateExamCategoryResponse> create(
+            @Valid @RequestBody CreateExamCategoryRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
         ExamCategory saved = examCategoryService.create(request.orgId(), request.name());
         return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), request.name()));
     }
 
     @PatchMapping
-    public ApiSuccess<RenameExamCategoryResponse> rename(@Valid @RequestBody RenameExamCategoryRequest request) {
+    public ApiSuccess<RenameExamCategoryResponse> rename(
+            @Valid @RequestBody RenameExamCategoryRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
         ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name());
         return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), request.name()));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
-    public ApiSuccess<Void> delete(@RequestParam("id") Long examCategoryId) {
+    public ApiSuccess<Void> delete(
+            @RequestParam("id") Long examCategoryId,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
         examCategoryService.delete(examCategoryId);
         return ApiSuccess.ok();
     }
