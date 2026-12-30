@@ -118,11 +118,11 @@ class ExamCategoryControllerTest {
 
 	@Test
 	void delete_returnsNullData() throws Exception {
-		mockMvc.perform(delete("/exam-categories").param("id", "7"))
+		mockMvc.perform(delete("/exam-categories").param("orgId", "3").param("id", "7"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data").value(nullValue()));
-		verify(examCategoryService).delete(7L, 1L);
+		verify(examCategoryService).delete(3L, 7L, 1L);
 	}
 
 	@Test
@@ -140,9 +140,9 @@ class ExamCategoryControllerTest {
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() throws Exception {
 		doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."))
-				.when(examCategoryService).delete(7L, 1L);
+				.when(examCategoryService).delete(3L, 7L, 1L);
 
-		mockMvc.perform(delete("/exam-categories").param("id", "7"))
+		mockMvc.perform(delete("/exam-categories").param("orgId", "3").param("id", "7"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
@@ -151,7 +151,17 @@ class ExamCategoryControllerTest {
 
 	@Test
 	void delete_returnsBadRequestWhenIdMissing() throws Exception {
-		mockMvc.perform(delete("/exam-categories"))
+		mockMvc.perform(delete("/exam-categories").param("orgId", "3"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(examCategoryService);
+	}
+
+	@Test
+	void delete_returnsBadRequestWhenOrgIdMissing() throws Exception {
+		mockMvc.perform(delete("/exam-categories").param("id", "7"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))

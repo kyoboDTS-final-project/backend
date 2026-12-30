@@ -105,32 +105,39 @@ class ExamCategoryServiceTest {
 	@Test
 	void delete_marksDeletedWhenAdminBelongsToOrg() {
 		ExamCategory category = category(7L, 3L, "정보처리기사");
-		when(repository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(category));
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(repository.findByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(Optional.of(category));
 
-		service.delete(7L, 1L);
+		service.delete(3L, 7L, 1L);
 
 		assertThat(category).hasFieldOrPropertyWithValue("deleted", true);
 	}
 
 	@Test
-	void delete_returnsForbiddenWhenAdminNotInOrg() {
-		ExamCategory category = category(7L, 3L, "정보처리기사");
-		when(repository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.of(category));
+	void delete_returnsForbiddenBeforeLookupWhenAdminNotInOrg() {
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
 
-		assertForbidden(() -> service.delete(7L, 1L));
-		assertThat(category).hasFieldOrPropertyWithValue("deleted", false);
+		assertForbidden(() -> service.delete(3L, 7L, 1L));
+		verify(repository, never()).findByIdAndOrgIdAndDeletedFalse(7L, 3L);
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() {
 		ExamCategory category = category(7L, 3L, "정보처리기사");
-		when(repository.findByIdAndDeletedFalse(7L)).thenAnswer(invocation -> findIfNotDeleted(category));
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
-		service.delete(7L, 1L);
+		when(repository.findByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenAnswer(invocation -> findIfNotDeleted(category));
+		service.delete(3L, 7L, 1L);
 
-		assertNotFound(() -> service.delete(7L, 1L));
+		assertNotFound(() -> service.delete(3L, 7L, 1L));
+	}
+
+	@Test
+	void delete_returnsNotFoundForOtherOrganization() {
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(4L, 1L)).thenReturn(true);
+		when(repository.findByIdAndOrgIdAndDeletedFalse(7L, 4L)).thenReturn(Optional.empty());
+
+		assertNotFound(() -> service.delete(4L, 7L, 1L));
+		verify(repository).findByIdAndOrgIdAndDeletedFalse(7L, 4L);
 	}
 
 	private static ExamCategory category(Long id, Long orgId, String name) {

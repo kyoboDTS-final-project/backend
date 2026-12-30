@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.kyobo.backend.api.examcategory.ExamCategory;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import java.util.Optional;
@@ -115,47 +114,42 @@ class SubjectServiceTest {
 	@Test
 	void delete_marksDeletedWhenAdminBelongsToOrg() {
 		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
-		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
-		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
-				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
+		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
 
-		service.delete(11L, 1L);
+		service.delete(3L, 11L, 1L);
 
 		assertThat(subject).hasFieldOrPropertyWithValue("deleted", true);
 	}
 
 	@Test
-	void delete_returnsForbiddenWhenAdminNotInOrg() {
-		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
-		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
-		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
-				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+	void delete_returnsForbiddenBeforeLookupWhenAdminNotInOrg() {
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(false);
 
-		assertForbidden(() -> service.delete(11L, 1L));
-		assertThat(subject).hasFieldOrPropertyWithValue("deleted", false);
+		assertForbidden(() -> service.delete(3L, 11L, 1L));
+		verify(subjectRepository, never()).findByIdAndDeletedFalse(11L);
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() {
 		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
-		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenAnswer(invocation -> findIfNotDeleted(subject));
-		when(examCategoryRepository.findByIdAndDeletedFalse(7L))
-				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
 		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
-		service.delete(11L, 1L);
+		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenAnswer(invocation -> findIfNotDeleted(subject));
+		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(true);
+		service.delete(3L, 11L, 1L);
 
-		assertNotFound(() -> service.delete(11L, 1L), "세부 과목을 찾을 수 없습니다.");
+		assertNotFound(() -> service.delete(3L, 11L, 1L), "세부 과목을 찾을 수 없습니다.");
 	}
 
 	@Test
 	void delete_returnsNotFoundWhenCategoryDeleted() {
 		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
 		when(subjectRepository.findByIdAndDeletedFalse(11L)).thenReturn(Optional.of(subject));
-		when(examCategoryRepository.findByIdAndDeletedFalse(7L)).thenReturn(Optional.empty());
+		when(examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(7L, 3L)).thenReturn(false);
 
-		assertNotFound(() -> service.delete(11L, 1L), "시험 분류를 찾을 수 없습니다.");
+		assertNotFound(() -> service.delete(3L, 11L, 1L), "시험 분류를 찾을 수 없습니다.");
 		assertThat(subject).hasFieldOrPropertyWithValue("deleted", false);
 	}
 

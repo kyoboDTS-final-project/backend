@@ -47,10 +47,11 @@ public class ExamCategoryController {
 
     @DeleteMapping
     public ApiSuccess<Void> delete(
+            @RequestParam("orgId") Long orgId,
             @RequestParam("id") Long examCategoryId,
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
-        examCategoryService.delete(examCategoryId, adminId);
+        examCategoryService.delete(orgId, examCategoryId, adminId);
         return ApiSuccess.ok();
     }
 

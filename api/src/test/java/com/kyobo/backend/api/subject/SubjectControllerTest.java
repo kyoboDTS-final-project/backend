@@ -128,11 +128,11 @@ class SubjectControllerTest {
 
 	@Test
 	void delete_returnsNullData() throws Exception {
-		mockMvc.perform(delete("/subjects").param("id", "11"))
+		mockMvc.perform(delete("/subjects").param("orgId", "3").param("id", "11"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(true))
 				.andExpect(jsonPath("$.data").value(nullValue()));
-		verify(subjectService).delete(11L, 1L);
+		verify(subjectService).delete(3L, 11L, 1L);
 	}
 
 	@Test
@@ -150,9 +150,9 @@ class SubjectControllerTest {
 	@Test
 	void delete_returnsNotFoundWhenAlreadyDeleted() throws Exception {
 		doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "세부 과목을 찾을 수 없습니다."))
-				.when(subjectService).delete(11L, 1L);
+				.when(subjectService).delete(3L, 11L, 1L);
 
-		mockMvc.perform(delete("/subjects").param("id", "11"))
+		mockMvc.perform(delete("/subjects").param("orgId", "3").param("id", "11"))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("NOT_FOUND"))
@@ -161,7 +161,17 @@ class SubjectControllerTest {
 
 	@Test
 	void delete_returnsBadRequestWhenIdMissing() throws Exception {
-		mockMvc.perform(delete("/subjects"))
+		mockMvc.perform(delete("/subjects").param("orgId", "3"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(subjectService);
+	}
+
+	@Test
+	void delete_returnsBadRequestWhenOrgIdMissing() throws Exception {
+		mockMvc.perform(delete("/subjects").param("id", "11"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))

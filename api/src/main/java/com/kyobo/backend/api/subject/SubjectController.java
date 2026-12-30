@@ -49,10 +49,11 @@ public class SubjectController {
 
     @DeleteMapping
     public ApiSuccess<Void> delete(
+            @RequestParam("orgId") Long orgId,
             @RequestParam("id") Long subjectId,
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
-        subjectService.delete(subjectId, adminId);
+        subjectService.delete(orgId, subjectId, adminId);
         return ApiSuccess.ok();
     }
 

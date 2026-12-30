@@ -36,13 +36,13 @@ public class ExamCategoryService {
     }
 
     @Transactional
-    public void delete(Long examCategoryId, Long adminId) {
+    public void delete(Long orgId, Long examCategoryId, Long adminId) {
+        requireOrgAdmin(orgId, adminId);
         ExamCategory category = examCategoryRepository
-                .findByIdAndDeletedFalse(examCategoryId)
+                .findByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."));
 
-        requireOrgAdmin(category.getOrgId(), adminId);
         category.markDeleted();
     }
 

@@ -1,6 +1,5 @@
 package com.kyobo.backend.api.subject;
 
-import com.kyobo.backend.api.examcategory.ExamCategory;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
 import org.springframework.http.HttpStatus;
@@ -47,17 +46,17 @@ public class SubjectService {
     }
 
     @Transactional
-    public void delete(Long subjectId, Long adminId) {
+    public void delete(Long orgId, Long subjectId, Long adminId) {
+        requireOrgAdmin(orgId, adminId);
         Subject subject = subjectRepository
                 .findByIdAndDeletedFalse(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "세부 과목을 찾을 수 없습니다."));
 
-        ExamCategory category = examCategoryRepository.findByIdAndDeletedFalse(subject.getExamCategoryId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다."));
+        if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(subject.getExamCategoryId(), orgId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
+        }
 
-        requireOrgAdmin(category.getOrgId(), adminId);
         subject.markDeleted();
     }
 
