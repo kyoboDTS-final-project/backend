@@ -15,15 +15,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequestMapping("/exam-categories")
+@RequiredArgsConstructor
 public class ExamCategoryController {
 
     private final ExamCategoryService examCategoryService;
-
-    public ExamCategoryController(ExamCategoryService examCategoryService) {
-        this.examCategoryService = examCategoryService;
-    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

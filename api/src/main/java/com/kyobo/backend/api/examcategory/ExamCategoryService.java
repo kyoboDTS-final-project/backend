@@ -1,18 +1,17 @@
 package com.kyobo.backend.api.examcategory;
 
-import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class ExamCategoryService {
 
     private final ExamCategoryRepository examCategoryRepository;
-
-    public ExamCategoryService(ExamCategoryRepository examCategoryRepository) {
-        this.examCategoryRepository = examCategoryRepository;
-    }
 
     public ExamCategory create(Long orgId, String name) {
         ExamCategory category = new ExamCategory(orgId, name);
@@ -29,6 +28,7 @@ public class ExamCategoryService {
         category.rename(newName);
         return category;
     }
+
     @Transactional
     public void delete(Long examCategoryId) {
         ExamCategory category = examCategoryRepository
