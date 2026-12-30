@@ -49,6 +49,14 @@ public class Subject {
         return examCategoryId;
     }
 
+    public String getName() {
+        return name;
+    }
+
+    public short getDisplayOrder() {
+        return displayOrder;
+    }
+
     public void rename(String newName) {
         this.name = newName;
     }

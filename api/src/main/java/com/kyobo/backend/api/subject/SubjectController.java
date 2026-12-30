@@ -34,7 +34,7 @@ public class SubjectController {
         Long adminId = jwt.getClaim("admin_id");
         Subject saved = subjectService.create(
                 request.orgId(), request.examCategoryId(), request.name(), request.displayOrder(), adminId);
-        return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), request.name(), request.displayOrder()));
+        return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), saved.getName(), saved.getDisplayOrder()));
     }
 
     @PatchMapping
@@ -44,11 +44,10 @@ public class SubjectController {
         Long adminId = jwt.getClaim("admin_id");
         Subject renamed = subjectService.rename(
                 request.orgId(), request.examCategoryId(), request.id(), request.name(), adminId);
-        return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), request.name()));
+        return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), renamed.getName()));
     }
 
     @DeleteMapping
-    @ResponseStatus(HttpStatus.OK)
     public ApiSuccess<Void> delete(
             @RequestParam("id") Long subjectId,
             @AuthenticationPrincipal Jwt jwt) {
