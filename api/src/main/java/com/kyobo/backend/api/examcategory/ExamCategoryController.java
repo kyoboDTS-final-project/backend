@@ -6,9 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,20 +25,20 @@ public class ExamCategoryController {
         this.examCategoryService = examCategoryService;
     }
 
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiSuccess<CreateExamCategoryResponse> create(@Valid @RequestBody CreateExamCategoryRequest request) {
         ExamCategory saved = examCategoryService.create(request.orgId(), request.name());
         return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), request.name()));
     }
 
-    @RequestMapping(method = RequestMethod.PATCH)
+    @PatchMapping
     public ApiSuccess<RenameExamCategoryResponse> rename(@Valid @RequestBody RenameExamCategoryRequest request) {
         ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name());
         return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), request.name()));
     }
 
-    @RequestMapping(method = RequestMethod.DELETE)
+    @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
     public ApiSuccess<Void> delete(@RequestParam("id") Long examCategoryId) {
         examCategoryService.delete(examCategoryId);
