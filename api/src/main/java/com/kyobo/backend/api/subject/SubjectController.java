@@ -6,9 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,7 +25,7 @@ public class SubjectController {
         this.subjectService = subjectService;
     }
 
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiSuccess<CreateSubjectResponse> create(@Valid @RequestBody CreateSubjectRequest request) {
         Subject saved = subjectService.create(
@@ -31,14 +33,14 @@ public class SubjectController {
         return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), request.name(), request.displayOrder()));
     }
 
-    @RequestMapping(method = RequestMethod.PATCH)
+    @PatchMapping
     public ApiSuccess<RenameSubjectResponse> rename(@Valid @RequestBody RenameSubjectRequest request) {
         Subject renamed = subjectService.rename(
                 request.orgId(), request.examCategoryId(), request.id(), request.name());
         return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), request.name()));
     }
 
-    @RequestMapping(method = RequestMethod.DELETE)
+    @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
     public ApiSuccess<Void> delete(@RequestParam("id") Long subjectId) {
         subjectService.delete(subjectId);
