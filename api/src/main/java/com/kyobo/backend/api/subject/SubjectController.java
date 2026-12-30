@@ -1,6 +1,10 @@
 package com.kyobo.backend.api.subject;
 
 import com.kyobo.backend.common.response.ApiSuccess;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,39 +25,17 @@ public class SubjectController {
 
     @RequestMapping(method = RequestMethod.POST)
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiSuccess<CreateSubjectResponse> create(@RequestBody CreateSubjectRequest request) {
-        if (request.orgId() == null) {
-            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
-        }
-        if (request.examCategoryId() == null) {
-            throw new IllegalArgumentException("시험 분류 번호를 입력해 주세요.");
-        }
-
-        String name = validateName(request.name());
-
-        if (request.displayOrder() == null) {
-            throw new IllegalArgumentException("표시 순서를 입력해 주세요.");
-        }
-
-        Subject saved = subjectService.create(request.orgId(), request.examCategoryId(), name, request.displayOrder());
-        return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), name, request.displayOrder()));
+    public ApiSuccess<CreateSubjectResponse> create(@Valid @RequestBody CreateSubjectRequest request) {
+        Subject saved = subjectService.create(
+                request.orgId(), request.examCategoryId(), request.name(), request.displayOrder());
+        return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), request.name(), request.displayOrder()));
     }
 
     @RequestMapping(method = RequestMethod.PATCH)
-    public ApiSuccess<RenameSubjectResponse> rename(@RequestBody RenameSubjectRequest request) {
-        if (request.orgId() == null) {
-            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
-        }
-        if (request.examCategoryId() == null) {
-            throw new IllegalArgumentException("시험 분류 번호를 입력해 주세요.");
-        }
-        if (request.id() == null) {
-            throw new IllegalArgumentException("세부 과목 번호를 입력해 주세요.");
-        }
-
-        String newName = validateName(request.name());
-        Subject renamed = subjectService.rename(request.orgId(), request.examCategoryId(), request.id(), newName);
-        return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), newName));
+    public ApiSuccess<RenameSubjectResponse> rename(@Valid @RequestBody RenameSubjectRequest request) {
+        Subject renamed = subjectService.rename(
+                request.orgId(), request.examCategoryId(), request.id(), request.name());
+        return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), request.name()));
     }
 
     @RequestMapping(method = RequestMethod.DELETE)
@@ -63,26 +45,41 @@ public class SubjectController {
         return ApiSuccess.ok();
     }
 
-    private String validateName(String requestedName) {
-        if (requestedName == null || requestedName.isBlank()) {
-            throw new IllegalArgumentException("과목명을 입력해 주세요.");
+    public record CreateSubjectRequest(
+            @NotNull(message = "조직 번호를 입력해 주세요.")
+            Long orgId,
+            @NotNull(message = "시험 분류 번호를 입력해 주세요.")
+            Long examCategoryId,
+            @NotBlank(message = "과목명을 입력해 주세요.")
+            @Size(max = 100, message = "과목명은 100자 이하여야 합니다.")
+            String name,
+            @NotNull(message = "표시 순서를 입력해 주세요.")
+            Short displayOrder) {
+        public CreateSubjectRequest {
+            if (name != null) {
+                name = name.strip();
+            }
         }
-
-        String name = requestedName.strip();
-        if (name.codePointCount(0, name.length()) > 100) {
-            throw new IllegalArgumentException("과목명은 100자 이하여야 합니다.");
-        }
-
-        return name;
-    }
-
-    public record CreateSubjectRequest(Long orgId, Long examCategoryId, String name, Short displayOrder) {
     }
 
     public record CreateSubjectResponse(Long id, String name, short displayOrder) {
     }
 
-    public record RenameSubjectRequest(Long orgId, Long examCategoryId, Long id, String name) {
+    public record RenameSubjectRequest(
+            @NotNull(message = "조직 번호를 입력해 주세요.")
+            Long orgId,
+            @NotNull(message = "시험 분류 번호를 입력해 주세요.")
+            Long examCategoryId,
+            @NotNull(message = "세부 과목 번호를 입력해 주세요.")
+            Long id,
+            @NotBlank(message = "과목명을 입력해 주세요.")
+            @Size(max = 100, message = "과목명은 100자 이하여야 합니다.")
+            String name) {
+        public RenameSubjectRequest {
+            if (name != null) {
+                name = name.strip();
+            }
+        }
     }
 
     public record RenameSubjectResponse(Long id, String name) {
