@@ -3,23 +3,31 @@ package com.kyobo.backend.api.organization;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.bind.support.WebDataBinderFactory;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
+import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -43,6 +51,19 @@ class OrganizationControllerTest {
 				.setValidator(validator)
 				.setCustomArgumentResolvers(jwtResolver(adminJwt(1L)))
 				.build();
+	}
+
+	@Test
+	void findAll_returnsOrganizationNamesWithoutPassword() throws Exception {
+		when(organizationService.findAll(3L)).thenReturn(List.of(new CreateOrganizationResponse(7, "교보")));
+
+		mockMvc.perform(get("/organizations"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data[0].organizationId").value(7))
+				.andExpect(jsonPath("$.data[0].name").value("교보"))
+				.andExpect(jsonPath("$.data[0].password").doesNotExist());
+		verify(organizationService).findAll(3L);
 	}
 
 	@Test
@@ -130,6 +151,33 @@ class OrganizationControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("요청 본문이 올바르지 않습니다"));
+	}
+
+	private static Jwt adminJwt(long adminId) {
+		Instant now = Instant.now();
+		return Jwt.withTokenValue("test")
+				.header("alg", "none")
+				.subject("account")
+				.claim("admin_id", adminId)
+				.claim("roles", List.of("ROLE_ADMIN"))
+				.issuedAt(now)
+				.expiresAt(now.plusSeconds(300))
+				.build();
+	}
+
+	private static HandlerMethodArgumentResolver jwtResolver(Jwt jwt) {
+		return new HandlerMethodArgumentResolver() {
+			@Override
+			public boolean supportsParameter(MethodParameter parameter) {
+				return Jwt.class.equals(parameter.getParameterType());
+			}
+
+			@Override
+			public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
+					NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+				return jwt;
+			}
+		};
 	}
 
 	private static Jwt adminJwt(long adminId) {

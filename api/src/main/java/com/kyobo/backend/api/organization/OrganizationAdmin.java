@@ -1,5 +1,7 @@
 package com.kyobo.backend.api.organization;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -18,14 +20,18 @@ public class OrganizationAdmin {
 
 	@Id
 	@Column(name = "organization_id", nullable = false)
-	private Long organizationId;
+	private Integer organizationId;
 
 	@Id
 	@Column(name = "admin_id", nullable = false)
 	private Long adminId;
 
-	public OrganizationAdmin(Long organizationId, Long adminId) {
+	@Column(name = "last_visited_at")
+	private Instant lastVisitedAt;
+
+	public OrganizationAdmin(Integer organizationId, Long adminId, Instant lastVisitedAt) {
 		this.organizationId = organizationId;
 		this.adminId = adminId;
+		this.lastVisitedAt = lastVisitedAt;
 	}
 }

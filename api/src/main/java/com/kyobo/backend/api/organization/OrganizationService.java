@@ -1,6 +1,7 @@
 package com.kyobo.backend.api.organization;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -16,13 +17,30 @@ import lombok.RequiredArgsConstructor;
 public class OrganizationService {
 
 	private final OrganizationRepository repository;
+	private final OrganizationAdminRepository organizationAdminRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	public Organization create(String name, String password, Integer adminId) {
+	public List<CreateOrganizationResponse> findAll(Long adminId) {
+		if (adminId == null) {
+			return List.of();
+		}
+		return repository.findAllByAdminIdOrderByLastVisitedAtDesc(adminId).stream()
+				.map(organization -> new CreateOrganizationResponse(
+						organization.getOrganizationId(),
+						organization.getName()))
+				.toList();
+	}
+
+	@Transactional
+	public Organization create(String name, String password, Long adminId) {
 		String trimmedName = name.trim();
 
 		try {
-			return repository.save(new Organization(trimmedName, passwordEncoder.encode(password), Instant.now(), adminId));
+			Organization organization = repository.save(new Organization(
+					trimmedName, passwordEncoder.encode(password), Instant.now(), Math.toIntExact(adminId)));
+			organizationAdminRepository.save(new OrganizationAdmin(
+					organization.getOrganizationId(), adminId, Instant.now()));
+			return organization;
 		} catch (DataIntegrityViolationException ex) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다");
 		}

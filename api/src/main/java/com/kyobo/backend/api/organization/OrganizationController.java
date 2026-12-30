@@ -1,7 +1,10 @@
 package com.kyobo.backend.api.organization;
 
+import java.util.List;
+
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,13 +23,18 @@ public class OrganizationController {
 
 	private final OrganizationService organizationService;
 
+	@GetMapping
+	public ApiSuccess<List<CreateOrganizationResponse>> findAll(@AuthenticationPrincipal Jwt jwt) {
+		Long adminId = jwt.getClaim("admin_id");
+		return ApiSuccess.of(organizationService.findAll(adminId));
+	}
+
 	@PostMapping
 	public ApiSuccess<CreateOrganizationResponse> create(
 			@Valid @RequestBody CreateOrganizationRequest request,
 			@AuthenticationPrincipal Jwt jwt) {
 		Long adminId = jwt.getClaim("admin_id");
-		Organization organization = organizationService.create(request.name(), request.password(),
-				Math.toIntExact(adminId));
+		Organization organization = organizationService.create(request.name(), request.password(), adminId);
 		return ApiSuccess.of(new CreateOrganizationResponse(
 				organization.getOrganizationId(),
 				organization.getName()));
