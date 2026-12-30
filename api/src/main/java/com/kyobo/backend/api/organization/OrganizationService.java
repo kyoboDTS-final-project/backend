@@ -34,9 +34,6 @@ public class OrganizationService {
 
 	@Transactional
 	public Organization create(String name, String password, Long adminId) {
-		if (adminId == null) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, FORBIDDEN_ORG);
-		}
 		String trimmedName = name.trim();
 		if (repository.existsByName(trimmedName)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다");
