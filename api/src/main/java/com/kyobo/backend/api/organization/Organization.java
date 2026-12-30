@@ -23,7 +23,7 @@ public class Organization {
 	@Column(name = "organization_id", nullable = false)
 	private Long organizationId;
 
-	@Column(name = "name", nullable = false, unique = true, length = 100)
+	@Column(name = "name", nullable = false, length = 100)
 	private String name;
 
 	@Column(name = "password_hash", nullable = false)

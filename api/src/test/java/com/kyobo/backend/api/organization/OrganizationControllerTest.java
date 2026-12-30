@@ -15,7 +15,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -26,7 +25,6 @@ import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.kyobo.backend.api.organization.OrganizationController.CreateOrganizationResponse;
 import com.kyobo.backend.common.response.ApiExceptionHandler;
@@ -123,20 +121,6 @@ class OrganizationControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.message").value("비밀번호는 8자 이상이어야 합니다"));
-	}
-
-	@Test
-	void create_returnsConflictWhenNameTaken() throws Exception {
-		when(organizationService.create("교보", "Password1!", 1L))
-				.thenThrow(new ResponseStatusException(HttpStatus.CONFLICT, "이미 사용중인 조직명입니다"));
-
-		mockMvc.perform(post("/organizations")
-				.contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\":\"교보\",\"password\":\"Password1!\"}"))
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.code").value("CONFLICT"))
-				.andExpect(jsonPath("$.message").value("이미 사용중인 조직명입니다"));
 	}
 
 	@Test
