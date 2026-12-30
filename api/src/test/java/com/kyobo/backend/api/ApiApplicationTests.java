@@ -1,12 +1,14 @@
 package com.kyobo.backend.api;
 
-import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
-import com.kyobo.backend.api.organization.OrganizationAdminRepository;
-import com.kyobo.backend.api.subject.SubjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
+import com.kyobo.backend.api.organization.OrganizationAdminRepository;
+import com.kyobo.backend.api.organization.OrganizationRepository;
+import com.kyobo.backend.api.subject.SubjectRepository;
 
 @SpringBootTest(properties = "spring.autoconfigure.exclude="
 		+ "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
@@ -16,19 +18,21 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class ApiApplicationTests {
 
 	@MockitoBean
-	private ExamCategoryRepository examCategoryRepository;
+	OrganizationRepository organizationRepository;
 
 	@MockitoBean
-	private SubjectRepository subjectRepository;
+	OrganizationAdminRepository organizationAdminRepository;
 
 	@MockitoBean
-	private OrganizationAdminRepository organizationAdminRepository;
+	ExamCategoryRepository examCategoryRepository;
 
 	@MockitoBean
-	private JwtDecoder jwtDecoder;
+	SubjectRepository subjectRepository;
+
+	@MockitoBean
+	JwtDecoder jwtDecoder;
 
 	@Test
 	void contextLoads() {
 	}
-
 }
