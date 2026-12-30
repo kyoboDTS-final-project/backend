@@ -15,7 +15,7 @@ public class SubjectService {
     private final ExamCategoryRepository examCategoryRepository;
     private final SubjectRepository subjectRepository;
 
-    public Subject create(Long orgId, Long examCategoryId, String name, short displayOrder) {
+    public Subject create(Long orgId, Long examCategoryId, String name, short displayOrder, Long adminId) {
         if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
         }
@@ -25,7 +25,7 @@ public class SubjectService {
     }
 
     @Transactional
-    public Subject rename(Long orgId, Long examCategoryId, Long subjectId, String newName) {
+    public Subject rename(Long orgId, Long examCategoryId, Long subjectId, String newName, Long adminId) {
         if (!examCategoryRepository.existsByIdAndOrgIdAndDeletedFalse(examCategoryId, orgId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "시험 분류를 찾을 수 없습니다.");
         }
@@ -40,7 +40,7 @@ public class SubjectService {
     }
 
     @Transactional
-    public void delete(Long subjectId) {
+    public void delete(Long subjectId, Long adminId) {
         Subject subject = subjectRepository
                 .findByIdAndDeletedFalse(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(

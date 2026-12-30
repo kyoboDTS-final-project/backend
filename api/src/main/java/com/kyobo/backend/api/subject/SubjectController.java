@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,23 +28,32 @@ public class SubjectController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiSuccess<CreateSubjectResponse> create(@Valid @RequestBody CreateSubjectRequest request) {
+    public ApiSuccess<CreateSubjectResponse> create(
+            @Valid @RequestBody CreateSubjectRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
         Subject saved = subjectService.create(
-                request.orgId(), request.examCategoryId(), request.name(), request.displayOrder());
+                request.orgId(), request.examCategoryId(), request.name(), request.displayOrder(), adminId);
         return ApiSuccess.of(new CreateSubjectResponse(saved.getId(), request.name(), request.displayOrder()));
     }
 
     @PatchMapping
-    public ApiSuccess<RenameSubjectResponse> rename(@Valid @RequestBody RenameSubjectRequest request) {
+    public ApiSuccess<RenameSubjectResponse> rename(
+            @Valid @RequestBody RenameSubjectRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
         Subject renamed = subjectService.rename(
-                request.orgId(), request.examCategoryId(), request.id(), request.name());
+                request.orgId(), request.examCategoryId(), request.id(), request.name(), adminId);
         return ApiSuccess.of(new RenameSubjectResponse(renamed.getId(), request.name()));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.OK)
-    public ApiSuccess<Void> delete(@RequestParam("id") Long subjectId) {
-        subjectService.delete(subjectId);
+    public ApiSuccess<Void> delete(
+            @RequestParam("id") Long subjectId,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long adminId = jwt.getClaim("admin_id");
+        subjectService.delete(subjectId, adminId);
         return ApiSuccess.ok();
     }
 
