@@ -41,6 +41,10 @@ public class ExamCategory {
         return this.id;
     }
 
+    public String getName() {
+        return this.name;
+    }
+
     public void rename(String name) {
         this.name = name;
     }

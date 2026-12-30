@@ -33,7 +33,7 @@ public class ExamCategoryController {
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
         ExamCategory saved = examCategoryService.create(request.orgId(), request.name());
-        return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), request.name()));
+        return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), saved.getName()));
     }
 
     @PatchMapping
@@ -42,11 +42,10 @@ public class ExamCategoryController {
             @AuthenticationPrincipal Jwt jwt) {
         Long adminId = jwt.getClaim("admin_id");
         ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name());
-        return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), request.name()));
+        return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), renamed.getName()));
     }
 
     @DeleteMapping
-    @ResponseStatus(HttpStatus.OK)
     public ApiSuccess<Void> delete(
             @RequestParam("id") Long examCategoryId,
             @AuthenticationPrincipal Jwt jwt) {
