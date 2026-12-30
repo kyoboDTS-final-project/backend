@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
@@ -47,6 +48,12 @@ public class ApiExceptionHandler {
 
 	@ExceptionHandler(MissingServletRequestParameterException.class)
 	ResponseEntity<ApiFailure> handleMissingParameter(MissingServletRequestParameterException ex) {
+		return ResponseEntity.badRequest()
+				.body(ApiFailure.of(HttpStatus.BAD_REQUEST.name(), "요청 값이 올바르지 않습니다"));
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	ResponseEntity<ApiFailure> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		return ResponseEntity.badRequest()
 				.body(ApiFailure.of(HttpStatus.BAD_REQUEST.name(), "요청 값이 올바르지 않습니다"));
 	}

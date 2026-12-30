@@ -2,6 +2,7 @@ package com.kyobo.backend.api.subject;
 
 import com.kyobo.backend.common.response.ApiSuccess;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -66,6 +67,7 @@ public class SubjectController {
             @Size(max = 100, message = "과목명은 100자 이하여야 합니다.")
             String name,
             @NotNull(message = "표시 순서를 입력해 주세요.")
+            @Min(value = 0, message = "표시 순서는 0 이상이어야 합니다.")
             Short displayOrder) {
         public CreateSubjectRequest {
             if (name != null) {

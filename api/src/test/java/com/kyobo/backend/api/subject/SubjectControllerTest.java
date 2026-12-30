@@ -101,6 +101,12 @@ class SubjectControllerTest {
 	}
 
 	@Test
+	void create_rejectsNegativeDisplayOrder() throws Exception {
+		expectBadRequest(create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":-5}"),
+				"표시 순서는 0 이상이어야 합니다.");
+	}
+
+	@Test
 	void create_rejectsMissingOrgId() throws Exception {
 		expectBadRequest(create("{\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":2}"),
 				"조직 번호를 입력해 주세요.");
@@ -172,6 +178,16 @@ class SubjectControllerTest {
 	@Test
 	void delete_returnsBadRequestWhenOrgIdMissing() throws Exception {
 		mockMvc.perform(delete("/subjects").param("id", "11"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+				.andExpect(jsonPath("$.message").value("요청 값이 올바르지 않습니다"));
+		verifyNoInteractions(subjectService);
+	}
+
+	@Test
+	void delete_returnsBadRequestWhenIdIsNotANumber() throws Exception {
+		mockMvc.perform(delete("/subjects").param("orgId", "3").param("id", "abc"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.success").value(false))
 				.andExpect(jsonPath("$.code").value("BAD_REQUEST"))
