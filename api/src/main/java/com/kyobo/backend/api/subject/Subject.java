@@ -6,9 +6,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "subjects")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Subject {
 
     @Id
@@ -31,30 +36,11 @@ public class Subject {
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted;
 
-    protected Subject() {
-    }
-
     public Subject(Long examCategoryId, String name, short displayOrder) {
         this.examCategoryId = examCategoryId;
         this.name = name;
         this.displayOrder = displayOrder;
         this.deleted = false;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Long getExamCategoryId() {
-        return examCategoryId;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public short getDisplayOrder() {
-        return displayOrder;
     }
 
     public void rename(String newName) {

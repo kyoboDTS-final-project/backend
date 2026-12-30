@@ -6,9 +6,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "exam_categories")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ExamCategory {
 
     @Id
@@ -28,25 +33,10 @@ public class ExamCategory {
     @Column(name = "is_deleted", nullable = false)
     private boolean deleted;
 
-    protected ExamCategory() {
-    }
-
     public ExamCategory(Long orgId, String name) {
         this.orgId = orgId;
         this.name = name;
         this.deleted = false;
-    }
-
-    public Long getId() {
-        return this.id;
-    }
-
-    public String getName() {
-        return this.name;
-    }
-
-    public Long getOrgId() {
-        return this.orgId;
     }
 
     public void rename(String name) {
