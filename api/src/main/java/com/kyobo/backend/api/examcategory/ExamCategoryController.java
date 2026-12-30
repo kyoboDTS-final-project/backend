@@ -1,6 +1,10 @@
 package com.kyobo.backend.api.examcategory;
 
 import com.kyobo.backend.common.response.ApiSuccess;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,28 +25,15 @@ public class ExamCategoryController {
 
     @RequestMapping(method = RequestMethod.POST)
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiSuccess<CreateExamCategoryResponse> create(@RequestBody CreateExamCategoryRequest request) {
-        if (request.orgId() == null) {
-            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
-        }
-
-        String name = validateName(request.name());
-        ExamCategory saved = examCategoryService.create(request.orgId(), name);
-        return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), name));
+    public ApiSuccess<CreateExamCategoryResponse> create(@Valid @RequestBody CreateExamCategoryRequest request) {
+        ExamCategory saved = examCategoryService.create(request.orgId(), request.name());
+        return ApiSuccess.of(new CreateExamCategoryResponse(saved.getId(), request.name()));
     }
 
     @RequestMapping(method = RequestMethod.PATCH)
-    public ApiSuccess<RenameExamCategoryResponse> rename(@RequestBody RenameExamCategoryRequest request) {
-        if (request.orgId() == null) {
-            throw new IllegalArgumentException("조직 번호를 입력해 주세요.");
-        }
-        if (request.id() == null) {
-            throw new IllegalArgumentException("시험 분류 번호를 입력해 주세요.");
-        }
-
-        String newName = validateName(request.name());
-        ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), newName);
-        return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), newName));
+    public ApiSuccess<RenameExamCategoryResponse> rename(@Valid @RequestBody RenameExamCategoryRequest request) {
+        ExamCategory renamed = examCategoryService.rename(request.orgId(), request.id(), request.name());
+        return ApiSuccess.of(new RenameExamCategoryResponse(renamed.getId(), request.name()));
     }
 
     @RequestMapping(method = RequestMethod.DELETE)
@@ -52,25 +43,35 @@ public class ExamCategoryController {
         return ApiSuccess.ok();
     }
 
-    private String validateName(String requestedName) {
-        if (requestedName == null || requestedName.isBlank()) {
-            throw new IllegalArgumentException("시험 분류명을 입력해 주세요.");
+    public record CreateExamCategoryRequest(
+            @NotNull(message = "조직 번호를 입력해 주세요.")
+            Long orgId,
+            @NotBlank(message = "시험 분류명을 입력해 주세요.")
+            @Size(max = 100, message = "시험 분류명은 100자 이하여야 합니다.")
+            String name) {
+        public CreateExamCategoryRequest {
+            if (name != null) {
+                name = name.strip();
+            }
         }
-
-        String name = requestedName.strip();
-        if (name.codePointCount(0, name.length()) > 100) {
-            throw new IllegalArgumentException("시험 분류명은 100자 이하여야 합니다.");
-        }
-        return name;
-    }
-
-    public record CreateExamCategoryRequest(Long orgId, String name) {
     }
 
     public record CreateExamCategoryResponse(Long id, String name) {
     }
 
-    public record RenameExamCategoryRequest(Long orgId, Long id, String name) {
+    public record RenameExamCategoryRequest(
+            @NotNull(message = "조직 번호를 입력해 주세요.")
+            Long orgId,
+            @NotNull(message = "시험 분류 번호를 입력해 주세요.")
+            Long id,
+            @NotBlank(message = "시험 분류명을 입력해 주세요.")
+            @Size(max = 100, message = "시험 분류명은 100자 이하여야 합니다.")
+            String name) {
+        public RenameExamCategoryRequest {
+            if (name != null) {
+                name = name.strip();
+            }
+        }
     }
 
     public record RenameExamCategoryResponse(Long id, String name) {
