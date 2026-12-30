@@ -74,15 +74,15 @@ class OrganizationServiceTest {
 
 		Organization created = service.create("  교보  ", "password1", 3L);
 
-		assertThat(created.getOrganizationId()).isEqualTo(7);
+		assertThat(created.getOrganizationId()).isEqualTo(7L);
 		assertThat(created.getName()).isEqualTo("교보");
 		assertThat(created.getPassword()).isEqualTo("{bcrypt}hash");
-		assertThat(created.getSuperAdminId()).isEqualTo(3);
+		assertThat(created.getSuperAdminId()).isEqualTo(3L);
 		assertThat(created.getCreatedAt()).isBeforeOrEqualTo(Instant.now());
 
 		ArgumentCaptor<OrganizationAdmin> relation = ArgumentCaptor.forClass(OrganizationAdmin.class);
 		verify(organizationAdminRepository).save(relation.capture());
-		assertThat(relation.getValue().getOrganizationId()).isEqualTo(7);
+		assertThat(relation.getValue().getOrganizationId()).isEqualTo(7L);
 		assertThat(relation.getValue().getAdminId()).isEqualTo(3L);
 	}
 
