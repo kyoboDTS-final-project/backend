@@ -101,6 +101,12 @@ class SubjectControllerTest {
 	}
 
 	@Test
+	void create_rejectsNegativeDisplayOrder() throws Exception {
+		expectBadRequest(create("{\"orgId\":3,\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":-5}"),
+				"표시 순서는 0 이상이어야 합니다.");
+	}
+
+	@Test
 	void create_rejectsMissingOrgId() throws Exception {
 		expectBadRequest(create("{\"examCategoryId\":7,\"name\":\"데이터베이스\",\"displayOrder\":2}"),
 				"조직 번호를 입력해 주세요.");
