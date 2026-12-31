@@ -35,4 +35,8 @@ public class AdminAccount {
         this.createdAt = now;
 
     }
+    public void changePassword(String passwordHash, Instant now) {
+        this.password = passwordHash;
+        this.passwordChangedAt = now;
+    }
 }
