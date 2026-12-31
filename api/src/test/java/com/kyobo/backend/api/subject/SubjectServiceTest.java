@@ -7,8 +7,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.kyobo.backend.api.examcategory.ExamCategory;
 import com.kyobo.backend.api.examcategory.ExamCategoryRepository;
 import com.kyobo.backend.api.organization.OrganizationAdminRepository;
+import java.util.List;
 import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +38,55 @@ class SubjectServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new SubjectService(examCategoryRepository, subjectRepository, organizationAdminRepository);
+	}
+
+	@Test
+	void findAll_returnsSubjectsAfterCheckingCategoryOrganization() {
+		Subject subject = subject(11L, 7L, "데이터베이스", (short) 2);
+		when(examCategoryRepository.findById(7L))
+				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+		when(organizationAdminRepository.existsByOrganizationIdAndAdminId(3L, 1L)).thenReturn(true);
+		when(subjectRepository.findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(7L))
+				.thenReturn(List.of(subject));
+
+		assertThat(service.findAll(7L, 1L)).containsExactly(subject);
+	}
+
+	@Test
+	void findAll_rejectsNonMemberBeforeReadingSubjects() {
+		when(examCategoryRepository.findById(7L))
+				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+
+		assertForbidden(() -> service.findAll(7L, 1L));
+		verify(subjectRepository, never()).findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(7L);
+	}
+
+	@Test
+	void findAll_rejectsMissingAdminIdWithoutCheckingMembership() {
+		when(examCategoryRepository.findById(7L))
+				.thenReturn(Optional.of(new ExamCategory(3L, "정보처리기사")));
+
+		assertForbidden(() -> service.findAll(7L, null));
+		verify(organizationAdminRepository, never()).existsByOrganizationIdAndAdminId(3L, null);
+		verify(subjectRepository, never()).findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(7L);
+	}
+
+	@Test
+	void findAll_returnsNotFoundWhenCategoryDoesNotExist() {
+		when(examCategoryRepository.findById(7L)).thenReturn(Optional.empty());
+
+		assertNotFound(() -> service.findAll(7L, 1L), "시험 분류를 찾을 수 없습니다.");
+		verify(subjectRepository, never()).findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(7L);
+	}
+
+	@Test
+	void findAll_returnsNotFoundWhenCategoryIsDeleted() {
+		ExamCategory category = new ExamCategory(3L, "정보처리기사");
+		category.markDeleted();
+		when(examCategoryRepository.findById(7L)).thenReturn(Optional.of(category));
+
+		assertNotFound(() -> service.findAll(7L, 1L), "시험 분류를 찾을 수 없습니다.");
+		verify(subjectRepository, never()).findAllByExamCategoryIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(7L);
 	}
 
 	@Test

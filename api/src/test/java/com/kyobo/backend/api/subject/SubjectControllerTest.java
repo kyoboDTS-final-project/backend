@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,6 +48,40 @@ class SubjectControllerTest {
 				.setValidator(validator)
 				.setCustomArgumentResolvers(jwtResolver(adminJwt(1L)))
 				.build();
+	}
+
+	@Test
+	void findAll_returnsSubjectWithDisplayOrder() throws Exception {
+		when(subjectService.findAll(7L, 1L)).thenReturn(List.of(subject(11L, "데이터베이스")));
+
+		mockMvc.perform(get("/subjects").param("examCategoryId", "7"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data[0].id").value(11))
+				.andExpect(jsonPath("$.data[0].name").value("데이터베이스"))
+				.andExpect(jsonPath("$.data[0].displayOrder").value(2));
+	}
+
+	@Test
+	void findAll_returnsEmptyArrayWhenNoSubjectsExist() throws Exception {
+		when(subjectService.findAll(7L, 1L)).thenReturn(List.of());
+
+		mockMvc.perform(get("/subjects").param("examCategoryId", "7"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data").isEmpty());
+	}
+
+	@Test
+	void findAll_rejectsMissingInvalidAndNegativeCategoryId() throws Exception {
+		mockMvc.perform(get("/subjects"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+		for (String examCategoryId : List.of("abc", "-1")) {
+			mockMvc.perform(get("/subjects").param("examCategoryId", examCategoryId))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+		}
+		verifyNoInteractions(subjectService);
 	}
 
 	@Test

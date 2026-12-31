@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -47,6 +48,41 @@ class ExamCategoryControllerTest {
 				.setValidator(validator)
 				.setCustomArgumentResolvers(jwtResolver(adminJwt(1L)))
 				.build();
+	}
+
+	@Test
+	void findAll_returnsCategoryWithSubjectCount() throws Exception {
+		when(examCategoryService.findAll(3L, 1L))
+				.thenReturn(List.of(new ExamCategoryListItem(7L, "정보처리기사", 5L)));
+
+		mockMvc.perform(get("/exam-categories").param("orgId", "3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.success").value(true))
+				.andExpect(jsonPath("$.data[0].id").value(7))
+				.andExpect(jsonPath("$.data[0].name").value("정보처리기사"))
+				.andExpect(jsonPath("$.data[0].subjectCount").value(5));
+	}
+
+	@Test
+	void findAll_returnsEmptyArrayWhenNoCategoriesExist() throws Exception {
+		when(examCategoryService.findAll(3L, 1L)).thenReturn(List.of());
+
+		mockMvc.perform(get("/exam-categories").param("orgId", "3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.data").isEmpty());
+	}
+
+	@Test
+	void findAll_rejectsMissingInvalidAndZeroOrgId() throws Exception {
+		mockMvc.perform(get("/exam-categories"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+		for (String orgId : List.of("abc", "0")) {
+			mockMvc.perform(get("/exam-categories").param("orgId", orgId))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+		}
+		verifyNoInteractions(examCategoryService);
 	}
 
 	@Test
